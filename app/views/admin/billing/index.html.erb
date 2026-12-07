@@ -142,6 +142,18 @@
                   <td class="adm-grid-num text-right"><%= billing.product_lines.sum(&:qty) %></td>
                   <td class="adm-grid-num text-right"><%= reports_currency(billing.total_cents) %></td>
                 </tr>
+                <%# Ce que le client a déjà réglé (Stripe, portefeuille, virement marqué payé)
+                    et ce qui reste à lui demander sur la facture. %>
+                <% if billing.paid_total_cents.positive? %>
+                  <tr>
+                    <td colspan="4" style="color: var(--text-muted);">Déjà payé</td>
+                    <td class="adm-grid-num whitespace-nowrap text-right">− <%= reports_currency(billing.paid_total_cents) %></td>
+                  </tr>
+                  <tr class="adm-grid-total">
+                    <td colspan="4">Reste à payer</td>
+                    <td class="adm-grid-num whitespace-nowrap text-right"><%= reports_currency(billing.unpaid_total_cents) %></td>
+                  </tr>
+                <% end %>
               </tfoot>
             </table>
           </div>

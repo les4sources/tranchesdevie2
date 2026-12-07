@@ -55,6 +55,29 @@ RSpec.describe PlannedOrderService do
         expect(result[:order].total_cents).to eq(1100)
       end
 
+      context 'when the customer belongs to a discounted group' do
+        let(:group) { create(:group, discount_percent: 15) }
+
+        before { create(:customer_group, customer: customer, group: group) }
+
+        it 'applies the group discount to total_cents, like checkout does' do
+          result = PlannedOrderService.upsert(customer: customer, bake_day: bake_day, items: items)
+
+          # 1100 cents − 15 % = 935 cents
+          expect(result[:order].total_cents).to eq(935)
+          expect(result[:order].order_items.first.unit_price_cents).to eq(550)
+        end
+
+        it 'applies a targeted product discount over the global percent' do
+          create(:group_product_discount, :fixed, group: group, product: product_variant.product)
+
+          result = PlannedOrderService.upsert(customer: customer, bake_day: bake_day, items: items)
+
+          # 2 × (550 − 200) = 700 cents
+          expect(result[:order].total_cents).to eq(700)
+        end
+      end
+
       it 'assigns the customer and bake_day' do
         result = PlannedOrderService.upsert(customer: customer, bake_day: bake_day, items: items)
 

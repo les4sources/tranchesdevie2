@@ -36,7 +36,13 @@ class PlannedOrderService
           )
         end
 
-        order.total_cents = order.order_items.sum { |i| i.qty * i.unit_price_cents }
+        # Montant dû = prix catalogue − remise de groupe du client, comme au
+        # checkout (OrderCreationService) et dans l'admin. Sans la remise, une
+        # commande planifiée d'un client remisé (ex. point de dépôt à 15 %)
+        # était débitée ou facturée au prix plein.
+        gross_cents = order.order_items.sum { |i| i.qty * i.unit_price_cents }
+        lines = order.order_items.map { |i| { variant: i.product_variant, qty: i.qty } }
+        order.total_cents = gross_cents - GroupDiscountService.new(customer).total_discount_cents(lines)
         order.save!
       end
 

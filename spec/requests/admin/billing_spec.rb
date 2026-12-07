@@ -63,6 +63,22 @@ RSpec.describe "Admin::Billing", type: :request do
       expect(response.body).to include("Prix/pièce")
     end
 
+    it "indique sous le total du récapitulatif le montant déjà payé et le reste à payer" do
+      other_day = create(:bake_day, baked_on: Date.new(2026, 5, 19))
+      create(:order, :paid, :payment_paid, customer: pro, bake_day: other_day, total_cents: 900).tap do |o|
+        create(:order_item, order: o, qty: 1)
+      end
+
+      get admin_billing_path(month: "2026-05", customer_id: pro.id)
+      body = response.body
+      expect(body).to match(/Total du mois.*?24,00.*?Déjà payé.*?− 9,00.*?Reste à payer.*?15,00/m)
+    end
+
+    it "n'affiche pas de montant déjà payé quand rien n'a été réglé" do
+      get admin_billing_path(month: "2026-05", customer_id: pro.id)
+      expect(response.body).not_to include("Reste à payer")
+    end
+
     it "ne propose le bon de livraison qu'aux clients livrés par la boulangerie" do
       get admin_billing_path(month: "2026-05")
       expect(response.body).not_to include(admin_order_delivery_note_path(order_id: order.id))

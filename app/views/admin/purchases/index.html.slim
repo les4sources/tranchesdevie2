@@ -1,0 +1,72 @@
+- content_for :title, "Achats"
+- content_for :layout, "admin"
+- money = ->(euros) { number_to_currency(euros, unit: "€", separator: ",", delimiter: " ", format: "%n %u") }
+
+= adm_page_header "Achats" do
+  = link_to "Fournisseurs", admin_settings_suppliers_path, class: adm_btn_class(:ghost)
+  = button_to "Recalculer les coûtants", recalculate_admin_purchases_path, method: :post, class: adm_btn_class(:default), form: { class: "inline", data: { turbo_confirm: "Recalculer les coûtants de toutes les variantes au prix du jour ? Utile après un changement de recette." } }
+  = link_to new_admin_purchase_path, class: adm_btn_class(:primary) do
+    = lucide "plus", size: 15
+    |  Nouvel achat
+
+p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
+  | Chaque achat fixe le prix au kilo de ce qu'il contient, à partir de sa date. Les coûtants des pains qui utilisent ces matières sont recalculés et gardent leur historique.
+
+.grid.grid-cols-1.gap-4.xl:grid-cols-3
+  .adm-card.overflow-hidden.xl:col-span-2
+    .adm-cardhd
+      h2.text-sm.font-semibold style="color: var(--text-strong);" Achats enregistrés
+      span.adm-eyebrow = "#{@purchases.size} achat#{'s' if @purchases.size > 1}"
+    .overflow-x-auto
+      table.adm-grid
+        thead
+          tr
+            th Date
+            th Fournisseur
+            th Matières
+            th.text-right Total
+            th
+        tbody
+          - if @purchases.any?
+            - @purchases.each do |purchase|
+              tr
+                td.whitespace-nowrap = l(purchase.purchased_on)
+                td
+                  span.font-medium style="color: var(--text-strong);" = purchase.supplier.name
+                  - if purchase.reference.present?
+                    span.block.text-xs style="color: var(--text-muted);" = purchase.reference
+                td.text-sm
+                  = purchase.purchase_items.map { |item| "#{item.purchasable.name} #{number_with_precision(item.quantity, precision: 3, strip_insignificant_zeros: true, separator: ',')} #{item.by_piece? ? 'pc' : 'kg'}" }.join(" · ")
+                td.adm-grid-num.text-right.whitespace-nowrap = money.(purchase.total_euros)
+                td.whitespace-nowrap.text-right
+                  = link_to "Voir", admin_purchase_path(purchase), class: "adm-rowaction"
+          - else
+            = adm_empty_row colspan: 5, title: "Aucun achat enregistré", hint: "Encodez une facture de farine, de sel, de noix… pour mettre à jour les prix et les coûtants." do
+              = link_to "Nouvel achat", new_admin_purchase_path, class: adm_btn_class(:primary)
+
+  .adm-card.overflow-hidden
+    .adm-cardhd
+      h2.text-sm.font-semibold style="color: var(--text-strong);" Prix en vigueur
+    table.adm-grid
+      thead
+        tr
+          th Matière
+          th.text-right Prix
+          th.text-right Dernier achat
+      tbody
+        - [ [ "Farines", @flours ], [ "Ingrédients", @ingredients ] ].each do |heading, subjects|
+          tr
+            td.adm-eyebrow colspan=3 = heading
+          - subjects.each do |subject|
+            - price = subject.price_per_kg_euros_on
+            tr
+              td
+                = link_to subject.name, (subject.is_a?(Flour) ? admin_settings_flour_kilo_prices_path(subject) : admin_settings_ingredient_kilo_prices_path(subject)), class: "adm-rowaction"
+              td.adm-grid-num.text-right.whitespace-nowrap
+                - if price
+                  = "#{money.(price)}/#{subject.price_unit_label}"
+                - else
+                  = adm_chip "aucun prix", tone: :warning
+              td.adm-grid-num.text-right.whitespace-nowrap style="color: var(--text-muted);"
+                - last = @last_purchase_on[[ subject.class.name, subject.id ]]
+                = last ? l(last, format: :short) : "—"

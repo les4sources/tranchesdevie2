@@ -4,6 +4,8 @@
 # `IngredientPrice` : le prix de la farine relève du même besoin.
 class FlourPrice < ApplicationRecord
   belongs_to :flour
+  # Achat d'où vient ce prix ; nul quand il a été saisi à la main.
+  belongs_to :purchase_item, optional: true
 
   validates :amount_cents, presence: true, numericality: { greater_than_or_equal_to: 0, only_integer: true }
   validates :active_from, presence: true

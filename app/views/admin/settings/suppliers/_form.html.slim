@@ -1,0 +1,23 @@
+= form_with model: [:admin, :settings, supplier], local: true, class: "adm-card space-y-6 p-4 sm:p-6" do |f|
+  - if supplier.errors.any?
+    .adm-card.p-4 style="border-color: var(--danger-200); background: var(--danger-100);"
+      ul.list-inside.list-disc.text-sm style="color: var(--danger-700);"
+        - supplier.errors.full_messages.each do |message|
+          li = message
+  - if params[:return_to_purchase].present?
+    = hidden_field_tag :return_to_purchase, "1"
+
+  .grid.grid-cols-1.md:grid-cols-2.gap-6
+    .space-y-2
+      = f.label :name, "Nom", class: "adm-eyebrow block"
+      = f.text_field :name, required: true, class: adm_field_class
+    .space-y-2
+      = f.label :contact, "Contact", class: "adm-eyebrow block"
+      = f.text_field :contact, placeholder: "Téléphone, e-mail, personne de contact…", class: adm_field_class
+  .space-y-2
+    = f.label :notes, "Notes", class: "adm-eyebrow block"
+    = f.text_area :notes, rows: 3, class: adm_field_class
+
+  .flex.flex-wrap.items-center.justify-end.gap-3
+    = link_to "Annuler", admin_settings_suppliers_path, class: adm_btn_class(:ghost)
+    = f.submit "Enregistrer", class: adm_btn_class(:primary, "cursor-pointer")

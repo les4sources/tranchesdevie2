@@ -105,6 +105,18 @@ class ProductVariant < ApplicationRecord
     (cents / 100.0).round(2)
   end
 
+  # Forfait « autres frais » par pièce (énergie, emballage…), ajouté au coût
+  # des matières dans le coûtant calculé.
+  def extra_cost_euros
+    return nil if extra_cost_cents.nil?
+
+    (extra_cost_cents / 100.0).round(2)
+  end
+
+  def extra_cost_euros=(value)
+    self.extra_cost_cents = value.to_s.strip.blank? ? nil : (value.to_s.tr(",", ".").to_f * 100).round
+  end
+
   def price_euros
     return nil if price_cents.nil?
     (price_cents / 100.0).round(2)

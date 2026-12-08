@@ -5,10 +5,18 @@
 # (cf. ProductVariant#cost_price_cents). Versionnement par date : ajouter un
 # nouveau palier ne modifie jamais le coûtant des périodes antérieures.
 class VariantCostPrice < ApplicationRecord
+  SOURCES = %w[manual computed].freeze
+
   belongs_to :product_variant
+  # Achat qui a déclenché le recalcul (coûtant calculé uniquement).
+  belongs_to :purchase, optional: true
 
   validates :amount_cents, presence: true, numericality: { greater_than_or_equal_to: 0, only_integer: true }
   validates :active_from, presence: true
+  validates :source, inclusion: { in: SOURCES }
+
+  def computed? = source == "computed"
+  def manual? = source == "manual"
 
   scope :ordered, -> { order(active_from: :desc, id: :desc) }
 

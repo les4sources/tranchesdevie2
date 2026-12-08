@@ -12,6 +12,7 @@ class Flour < ApplicationRecord
   has_kilo_price_history :flour_prices
 
   has_many :product_flours, dependent: :restrict_with_error
+  has_many :purchase_items, as: :purchasable, dependent: :restrict_with_error
 
   # Levain associé à la farine (deux levains à la boulangerie : froment, seigle).
   enum :levain_type, { froment: "froment", seigle: "seigle" }
@@ -30,6 +31,8 @@ class Flour < ApplicationRecord
   # exactement. Au-dessus, l'écart est la marge de pétrissage (perte au
   # façonnage) ; en-dessous, la fournée manquera de matière. On affiche la
   # somme dans l'admin plutôt que de l'imposer — c'est un choix de boulanger.
+  def price_unit_label = "kg"
+
   def panification_ratios_sum
     [ flour_ratio, water_ratio, salt_ratio, levain_ratio ].compact.sum
   end

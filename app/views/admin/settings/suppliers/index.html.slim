@@ -1,0 +1,36 @@
+- content_for :title, "Fournisseurs"
+- content_for :layout, "admin"
+
+= adm_page_header "Fournisseurs" do
+  = link_to "Paramètres", admin_settings_path, class: adm_btn_class(:ghost)
+  = link_to "Achats", admin_purchases_path, class: adm_btn_class(:default)
+  = link_to new_admin_settings_supplier_path, class: adm_btn_class(:primary) do
+    = lucide "plus", size: 15
+    |  Nouveau fournisseur
+
+.adm-card.overflow-hidden
+  .adm-cardhd
+    h2.text-sm.font-semibold style="color: var(--text-strong);" Tous les fournisseurs
+    span.adm-eyebrow = "#{@suppliers.size} fournisseur#{'s' if @suppliers.size > 1}"
+
+  .overflow-x-auto
+    table.adm-grid
+      thead
+        tr
+          th Nom
+          th Contact
+          th.text-right Achats
+          th Actions
+      tbody
+        - if @suppliers.any?
+          - @suppliers.each do |supplier|
+            tr
+              td.font-medium style="color: var(--text-strong);" = supplier.name
+              td style="color: var(--text-muted);" = supplier.contact
+              td.adm-grid-num.text-right = @purchase_counts[supplier.id].to_i
+              td.whitespace-nowrap
+                = link_to "Modifier", edit_admin_settings_supplier_path(supplier), class: "adm-rowaction mr-3"
+                = button_to "Retirer", admin_settings_supplier_path(supplier), method: :delete, data: { turbo_confirm: "Retirer ce fournisseur de la liste ? Ses achats passés restent intacts." }, class: "adm-rowaction", form: { class: "inline" }
+        - else
+          = adm_empty_row colspan: 4, title: "Aucun fournisseur", hint: "Moulin, grossiste bio, ferme… : ceux chez qui on achète farines et ingrédients." do
+            = link_to "Nouveau fournisseur", new_admin_settings_supplier_path, class: adm_btn_class(:primary)

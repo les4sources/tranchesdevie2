@@ -50,7 +50,7 @@ module Admin
       end
 
       def ingredient_params
-        params.require(:ingredient).permit(:name, :unit_type, :position)
+        params.require(:ingredient).permit(:name, :unit_type, :position, :panification_salt)
       end
     end
   end

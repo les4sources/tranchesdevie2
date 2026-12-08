@@ -1,0 +1,5 @@
+- content_for :title, "Modifier le fournisseur"
+- content_for :layout, "admin"
+
+= adm_page_header "Modifier : #{@supplier.name}"
+= render "form", supplier: @supplier

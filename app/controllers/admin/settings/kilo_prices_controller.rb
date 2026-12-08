@@ -16,7 +16,7 @@ module Admin
       before_action :set_price, only: [ :edit, :update, :destroy ]
 
       def index
-        @prices = @owner.kilo_prices.ordered
+        @prices = @owner.kilo_prices.ordered.includes(purchase_item: { purchase: :supplier })
       end
 
       def new

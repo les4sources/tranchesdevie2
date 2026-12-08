@@ -19,7 +19,7 @@
           th.text-right Position
           th Nom
           th Unité
-          th.text-right Prix / kg
+          th.text-right Prix
           th.text-right Variantes
           th Actions
       tbody
@@ -34,9 +34,11 @@
               td.adm-grid-num.text-right
                 - price = ingredient.price_per_kg_euros_on
                 - if price
-                  = number_to_currency(price, unit: "€", separator: ",", delimiter: " ")
+                  = "#{number_to_currency(price, unit: '€', separator: ',', delimiter: ' ')}/#{ingredient.price_unit_label}"
                 - else
                   = adm_chip "aucun prix", tone: :warning
+                - if ingredient.panification_salt?
+                  =< adm_chip "sel", tone: :water
               td.adm-grid-num.text-right = ingredient.variant_ingredients.count
               td.whitespace-nowrap
                 = link_to "Prix", admin_settings_ingredient_kilo_prices_path(ingredient), class: "adm-rowaction mr-3"

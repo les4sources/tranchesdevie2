@@ -248,6 +248,8 @@ Rails.application.routes.draw do
       end
 
       member do
+        # Historique des coûtants de chaque variante et détail du calcul.
+        get "couts", to: "products#cost_history", as: :cost_history
         get "variants/:variant_id", to: "products#show_variant", as: :variant
         get "variants/:variant_id/edit", to: "products#edit_variant", as: :edit_variant
         patch "variants/:variant_id", to: "products#update_variant"
@@ -334,6 +336,14 @@ Rails.application.routes.draw do
     # Ateliers (#208) : revenu complémentaire, à part de la production.
     resources :workshops, path: "ateliers"
 
+    # Achats de matières premières : posent les prix au kilo et recalculent
+    # les coûtants des variantes.
+    resources :purchases, path: "achats" do
+      collection do
+        post :recalculate, path: "recalculer"
+      end
+    end
+
     get "parametres", to: "settings#index", as: :settings
     scope path: "parametres", as: "settings", module: "settings" do
       # Prix au kilo historisés par date d'effet (#209) : mêmes écrans pour les
@@ -356,6 +366,7 @@ Rails.application.routes.draw do
                                 only: [ :index, :new, :create, :edit, :update, :destroy ]
       end
       resources :mold_types, path: "types-de-moules"
+      resources :suppliers, path: "fournisseurs", except: [ :show ]
       resource :production_setting, path: "capacites-de-production", only: [ :edit, :update ]
       # Message « commande prête » éditable (SMS + email) — page « Notifications ».
       resource :notification_setting, path: "notifications", only: [ :edit, :update ]

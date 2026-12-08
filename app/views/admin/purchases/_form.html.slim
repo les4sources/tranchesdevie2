@@ -1,0 +1,71 @@
+- flours = Flour.not_deleted.ordered.to_a
+- ingredients = Ingredient.not_deleted.ordered.to_a
+- options = { "Farines" => flours.map { |f| [ "#{f.name} (kg)", "Flour:#{f.id}" ] }, "Ingrédients" => ingredients.map { |i| [ "#{i.name} (#{i.weight? ? 'kg' : 'pièces'})", "Ingredient:#{i.id}" ] } }
+
+= form_with model: [:admin, purchase], local: true, class: "space-y-4" do |f|
+  - if purchase.errors.any?
+    .adm-card.p-4 style="border-color: var(--danger-200); background: var(--danger-100);"
+      h2.text-sm.font-semibold style="color: var(--danger-700);" Correction requise
+      ul.mt-2.list-inside.list-disc.text-sm style="color: var(--danger-700);"
+        - purchase.errors.full_messages.each do |message|
+          li = message
+
+  .adm-card.space-y-6.p-4.sm:p-6
+    .grid.grid-cols-1.gap-6.md:grid-cols-3
+      .space-y-2
+        = f.label :supplier_id, "Fournisseur", class: "adm-eyebrow block"
+        = f.collection_select :supplier_id, Supplier.not_deleted.ordered, :id, :name, { include_blank: "Choisir…" }, required: true, class: adm_field_class
+        = link_to "+ Nouveau fournisseur", new_admin_settings_supplier_path(return_to_purchase: 1), class: "adm-rowaction text-xs"
+      .space-y-2
+        = f.label :purchased_on, "Date d'achat", class: "adm-eyebrow block"
+        = f.date_field :purchased_on, required: true, class: adm_field_class
+        p.text-xs style="color: var(--text-muted);" Les nouveaux prix s'appliquent à partir de cette date.
+      .space-y-2
+        = f.label :reference, "N° de facture", class: "adm-eyebrow block"
+        = f.text_field :reference, placeholder: "FAC/2026/00165", class: adm_field_class
+    .grid.grid-cols-1.gap-6.md:grid-cols-3
+      .space-y-2
+        = f.label :claudy_invoice_id, "Facture dans Claudy (n°)", class: "adm-eyebrow block"
+        = f.number_field :claudy_invoice_id, min: 1, placeholder: "71", class: adm_field_class
+        p.text-xs style="color: var(--text-muted);" Facultatif : le numéro de la facture d'achat dans la compta des 4 Sources.
+      .space-y-2.md:col-span-2
+        = f.label :notes, "Notes", class: "adm-eyebrow block"
+        = f.text_area :notes, rows: 2, class: adm_field_class
+
+  .adm-card.overflow-hidden
+    .adm-cardhd
+      h2.text-sm.font-semibold style="color: var(--text-strong);" Matières achetées
+      span.adm-eyebrow Quantité en kg (ou en pièces) · montant de la ligne
+    .space-y-0
+      = f.fields_for :purchase_items do |item_form|
+        - item = item_form.object
+        .grid.grid-cols-1.gap-3.p-4.sm:grid-cols-12.sm:items-end style="border-bottom: 1px solid var(--border-subtle);"
+          - if item.persisted?
+            = item_form.hidden_field :id
+          .sm:col-span-5
+            = item_form.label :purchasable_key, "Matière", class: "adm-eyebrow mb-1 block"
+            = item_form.select :purchasable_key, grouped_options_for_select(options, item.purchasable_key), { include_blank: "—" }, class: adm_field_class
+          .sm:col-span-2
+            = item_form.label :quantity, "Quantité", class: "adm-eyebrow mb-1 block"
+            = item_form.text_field :quantity, value: (item.quantity && number_with_precision(item.quantity, precision: 3, strip_insignificant_zeros: true, separator: ",")), inputmode: "decimal", placeholder: "25", class: adm_field_class
+          .sm:col-span-2
+            = item_form.label :amount_euros, "Montant (€)", class: "adm-eyebrow mb-1 block"
+            = item_form.text_field :amount_euros, value: item.amount_euros, inputmode: "decimal", placeholder: "37,50", class: adm_field_class
+          .sm:col-span-2.pb-2.text-sm style="color: var(--text-muted);"
+            - if item.persisted? && item.unit_price_euros
+              = "#{number_to_currency(item.unit_price_euros, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}/#{item.by_piece? ? 'pc' : 'kg'}"
+          .sm:col-span-1.pb-2
+            - if item.persisted?
+              label.flex.cursor-pointer.items-center.gap-2
+                = item_form.check_box :_destroy, style: "accent-color: var(--danger-600);"
+                span.text-xs style="color: var(--text-muted);" Retirer
+    p.p-4.text-xs style="color: var(--text-muted);"
+      | Les lignes vides sont ignorées. Une matière manque à la liste ? Ajoutez-la dans
+      =< link_to "Farines", admin_settings_flours_path, class: "adm-rowaction"
+      |  ou
+      =< link_to "Ingrédients", admin_settings_ingredients_path, class: "adm-rowaction"
+      | .
+
+  .flex.flex-wrap.items-center.justify-end.gap-3
+    = link_to "Annuler", (purchase.persisted? ? admin_purchase_path(purchase) : admin_purchases_path), class: adm_btn_class(:ghost)
+    = f.submit "Enregistrer l'achat", class: adm_btn_class(:primary, "cursor-pointer")

@@ -81,8 +81,7 @@ class CostPriceRefresher
   def upsert(variant, date, result)
     attrs = {
       amount_cents: result.total_cost_cents,
-      material_cost_cents: result.material_cost_cents,
-      extra_cost_cents: result.extra_cost_cents
+      material_cost_cents: result.material_cost_cents
     }
     existing = variant.variant_cost_prices.find_by(source: "computed", active_from: date)
 

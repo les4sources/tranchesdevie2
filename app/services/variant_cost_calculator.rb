@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Coût de revient d'UNE pièce d'une variante, à une date, à partir de sa
+# Coût des matières premières d'UNE pièce d'une variante, à une date, à partir de sa
 # recette et des prix au kilo en vigueur ce jour-là.
 #
 # La recette, c'est ce que l'app connaît déjà pour la production :
@@ -24,11 +24,11 @@ class VariantCostCalculator
     def priced? = !unit_price_cents.nil?
   end
 
-  Result = Struct.new(:variant, :date, :lines, :extra_cost_cents, keyword_init: true) do
+  Result = Struct.new(:variant, :date, :lines, keyword_init: true) do
     def missing = lines.reject(&:priced?)
     def complete? = lines.any? && missing.empty?
     def material_cost_cents = lines.filter_map(&:cost_cents).sum.round
-    def total_cost_cents = complete? ? material_cost_cents + extra_cost_cents.to_i : nil
+    def total_cost_cents = complete? ? material_cost_cents : nil
   end
 
   def self.call(variant, on: Date.current)
@@ -44,8 +44,7 @@ class VariantCostCalculator
     Result.new(
       variant: @variant,
       date: @date,
-      lines: dough_lines + ingredient_lines,
-      extra_cost_cents: @variant.extra_cost_cents
+      lines: dough_lines + ingredient_lines
     )
   end
 

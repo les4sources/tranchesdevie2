@@ -44,16 +44,13 @@ class CreateSuppliersAndPurchases < ActiveRecord::Migration[8.1]
     # savoir quel ingrédient le porte pour valoriser ce dosage.
     add_column :ingredients, :panification_salt, :boolean, default: false, null: false
 
-    # Coûtant automatique (par défaut) ou laissé à la main, et forfait « autres
-    # frais » par pièce ajouté au coût des matières.
+    # Coûtant automatique (par défaut) ou laissé à la main.
     add_column :product_variants, :automatic_cost_price, :boolean, default: true, null: false
-    add_column :product_variants, :extra_cost_cents, :integer
 
     # Origine d'un palier de coûtant : saisi à la main ou calculé, avec le
     # détail du calcul figé au moment où il a été fait.
     add_column :variant_cost_prices, :source, :string, default: "manual", null: false
     add_reference :variant_cost_prices, :purchase, foreign_key: true
     add_column :variant_cost_prices, :material_cost_cents, :integer
-    add_column :variant_cost_prices, :extra_cost_cents, :integer
   end
 end

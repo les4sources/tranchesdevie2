@@ -600,7 +600,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.boolean "track_capacity_separately", default: false, null: false
     t.datetime "updated_at", null: false
     t.boolean "automatic_cost_price", default: true, null: false
-    t.integer "extra_cost_cents"
     t.index ["mold_type_id"], name: "index_product_variants_on_mold_type_id"
     t.index ["product_id"], name: "index_product_variants_on_product_id"
   end
@@ -892,7 +891,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.string "source", default: "manual", null: false
     t.bigint "purchase_id"
     t.integer "material_cost_cents"
-    t.integer "extra_cost_cents"
     t.index ["product_variant_id", "active_from"], name: "idx_on_product_variant_id_active_from_f6d86da26b"
     t.index ["product_variant_id"], name: "index_variant_cost_prices_on_product_variant_id"
     t.index ["purchase_id"], name: "index_variant_cost_prices_on_purchase_id"

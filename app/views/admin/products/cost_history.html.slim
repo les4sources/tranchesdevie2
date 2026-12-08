@@ -6,7 +6,7 @@
   = link_to "Retour au produit", admin_product_path(@product), class: adm_btn_class(:ghost)
 
 p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
-  | Le coûtant calculé, c'est la recette de la variante (pâte, farines, sel, levain, ingrédients) valorisée aux derniers prix d'achat, plus les autres frais par pièce. Chaque achat qui change le résultat ajoute un palier daté : les périodes passées gardent leur coûtant.
+  | Le coûtant calculé, c'est la recette de la variante (pâte, farines, sel, levain, ingrédients) valorisée aux derniers prix d'achat : le coût des matières premières. Chaque achat qui change le résultat ajoute un palier daté : les périodes passées gardent leur coûtant.
 
 - if @variants.empty?
   .adm-card.p-6.text-sm style="color: var(--text-muted);" Ce produit n'a pas encore de variante.
@@ -54,9 +54,6 @@ p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
                     - else
                       = adm_chip "aucun prix", tone: :warning
                   td.adm-grid-num.text-right = line.priced? ? number_to_currency(line.cost_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u", precision: 3) : "—"
-              tr
-                td colspan=3 Autres frais par pièce
-                td.adm-grid-num.text-right = number_to_currency(variant.extra_cost_cents.to_i / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")
           - unless breakdown.complete?
             p.mt-3.text-sm style="color: var(--warning-700);"
               | Calcul incomplet : une matière n'a pas encore de prix. Le coûtant en vigueur reste inchangé tant qu'il manque un prix.

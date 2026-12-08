@@ -63,8 +63,6 @@
     thead
       tr
         th Produit
-        th.text-right Matières
-        th.text-right Autres frais
         th.text-right Coûtant
         th.text-right Avant
     tbody
@@ -75,9 +73,7 @@
           tr
             td
               = link_to "#{variant.product.name} — #{variant.name}", cost_history_admin_product_path(variant.product), class: "adm-rowaction"
-            td.adm-grid-num.text-right = money.(cost.material_cost_cents.to_i / 100.0)
-            td.adm-grid-num.text-right = money.(cost.extra_cost_cents.to_i / 100.0)
             td.adm-grid-num.text-right.font-semibold = money.(cost.amount_euros)
             td.adm-grid-num.text-right style="color: var(--text-muted);" = before ? money.(before.amount_euros) : "—"
       - else
-        = adm_empty_row colspan: 5, title: "Aucun coûtant n'a changé", hint: "Soit les prix sont identiques, soit aucune variante en calcul automatique n'utilise ces matières, soit il manque un prix dans leur recette."
+        = adm_empty_row colspan: 3, title: "Aucun coûtant n'a changé", hint: "Soit les prix sont identiques, soit aucune variante en calcul automatique n'utilise ces matières, soit il manque un prix dans leur recette."

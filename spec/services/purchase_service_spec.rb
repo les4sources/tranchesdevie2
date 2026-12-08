@@ -7,7 +7,7 @@ RSpec.describe PurchaseService do
   let!(:sel) { create(:ingredient, name: "Sel", panification_salt: true) }
   let!(:noix) { create(:ingredient, name: "Noix") }
   let(:product) { create(:product, name: "Pain aux noix") }
-  let!(:variant) { create(:product_variant, product: product, name: "1 kg", flour_quantity: 1000, extra_cost_cents: 30) }
+  let!(:variant) { create(:product_variant, product: product, name: "1 kg", flour_quantity: 1000) }
 
   before do
     create(:product_flour, product: product, flour: froment, percentage: 100)
@@ -30,12 +30,12 @@ RSpec.describe PurchaseService do
     expect(froment.price_per_kg_cents_on(Date.new(2026, 12, 2))).to be_nil
 
     # 500 g farine + 200 g levain × 50 % = 600 g × 1,50 = 90 c
-    # 20 g sel × 1,00 = 2 c ; 100 g noix × 20,00 = 200 c ; forfait 30 c
+    # 20 g sel × 1,00 = 2 c ; 100 g noix × 20,00 = 200 c
     cost = variant.variant_cost_prices.sole
     expect(cost).to be_computed
     expect(cost.active_from).to eq(Date.new(2026, 12, 3))
     expect(cost.material_cost_cents).to eq(292)
-    expect(cost.amount_cents).to eq(322)
+    expect(cost.amount_cents).to eq(292)
     expect(cost.purchase).to eq(purchase)
   end
 
@@ -45,8 +45,8 @@ RSpec.describe PurchaseService do
     described_class.save(Purchase.new(supplier: supplier), purchased_on: Date.new(2026, 12, 20),
                                                             purchase_items_attributes: { "0" => item(froment, "25", "50") })
 
-    expect(variant.cost_price_cents(on: Date.new(2026, 12, 10))).to eq(322)
-    expect(variant.cost_price_cents(on: Date.new(2026, 12, 21))).to eq(352) # 600 g × 2,00 + 2 + 200 + 30
+    expect(variant.cost_price_cents(on: Date.new(2026, 12, 10))).to eq(292)
+    expect(variant.cost_price_cents(on: Date.new(2026, 12, 21))).to eq(322) # 600 g × 2,00 + 2 + 200
     expect(variant.variant_cost_prices.count).to eq(2)
   end
 
@@ -89,7 +89,7 @@ RSpec.describe PurchaseService do
                                    purchase_items_attributes: { "0" => { id: line.id, purchasable_key: "Flour:#{froment.id}", quantity: "25", amount_euros: "50" } })
 
     expect(froment.flour_prices.sole.active_from).to eq(Date.new(2026, 12, 5))
-    expect(variant.variant_cost_prices.pluck(:active_from, :amount_cents)).to eq([ [ Date.new(2026, 12, 5), 352 ] ])
+    expect(variant.variant_cost_prices.pluck(:active_from, :amount_cents)).to eq([ [ Date.new(2026, 12, 5), 322 ] ])
   end
 
   it "refuse un achat sans ligne" do

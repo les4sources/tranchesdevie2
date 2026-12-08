@@ -20,7 +20,9 @@ class CostPriceRefresher
     scope = ProductVariant.none
 
     if flours.any?
-      product_ids = ProductFlour.where(flour_id: flours.map(&:id)).select(:product_id)
+      levain_types = flours.select(&:feeds_levain?).map(&:levain_type)
+      flour_ids = flours.map(&:id) + Flour.where(levain_type: levain_types).pluck(:id)
+      product_ids = ProductFlour.where(flour_id: flour_ids).select(:product_id)
       scope = scope.or(ProductVariant.where(product_id: product_ids).where("flour_quantity > 0"))
     end
 

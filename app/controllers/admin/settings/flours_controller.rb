@@ -52,7 +52,7 @@ module Admin
       def flour_params
         params.require(:flour).permit(
           :name, :position, :kneader_limit_grams,
-          :flour_ratio, :water_ratio, :salt_ratio, :levain_ratio, :levain_type,
+          :flour_ratio, :water_ratio, :salt_ratio, :levain_ratio, :levain_type, :feeds_levain,
           :origin, :grade, :notes, :price_per_kg_euros
         )
       end

@@ -44,6 +44,10 @@ class CreateSuppliersAndPurchases < ActiveRecord::Migration[8.1]
     # savoir quel ingrédient le porte pour valoriser ce dosage.
     add_column :ingredients, :panification_salt, :boolean, default: false, null: false
 
+    # La farine qui nourrit le levain de son type (froment ou seigle) : le
+    # levain d'une pâte est valorisé à son prix, pas à celui de la pâte.
+    add_column :flours, :feeds_levain, :boolean, default: false, null: false
+
     # Coûtant automatique (par défaut) ou laissé à la main.
     add_column :product_variants, :automatic_cost_price, :boolean, default: true, null: false
 

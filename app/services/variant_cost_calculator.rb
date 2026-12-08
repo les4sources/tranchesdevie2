@@ -11,9 +11,13 @@
 # - les ingrédients de la variante (`VariantIngredient`), en grammes ou en
 #   pièces.
 #
-# Hypothèse assumée : le levain est fait pour moitié de farine (rafraîchi à
-# 100 % d'hydratation) — c'est cette moitié qu'on valorise, au prix de la
-# farine de la pâte. L'eau ne coûte rien.
+# Le levain est fait pour moitié de farine, pour moitié d'eau (confirmé par les
+# boulangers le 08/12/2026). Cette moitié est valorisée au prix de la farine qui
+# nourrit le levain du type de la farine de la pâte (`Flour#levain_type`) :
+# farine de froment pour le levain de froment, de seigle pour le levain de
+# seigle — qui sert aussi au petit épeautre. Faute de farine désignée, on
+# retombe sur la farine de la pâte. Le rafraîchi (deux cuillères) est négligé.
+# L'eau ne coûte rien.
 #
 # Un élément sans prix à la date n'est jamais compté pour zéro : le résultat
 # est alors incomplet (`complete? == false`) et dit ce qui manque.
@@ -60,7 +64,8 @@ class VariantCostCalculator
     end
     levain_lines = flours.map do |flour, pate|
       grams = pate * flour.levain_ratio.to_f * LEVAIN_FLOUR_SHARE
-      kilo_line("Levain (farine #{flour.name})", grams, flour.price_per_kg_cents_on(@date))
+      levain_flour = Flour.levain_flour_for(flour.levain_type) || flour
+      kilo_line("Levain de #{flour.levain_type} (farine #{levain_flour.name})", grams, levain_flour.price_per_kg_cents_on(@date))
     end.reject { |line| line.quantity.zero? }
 
     salt_grams = flours.sum { |flour, pate| pate * flour.salt_ratio.to_f }

@@ -42,6 +42,9 @@
     .space-y-2.md:w-1/3
       = f.label :levain_type, "Type de levain", class: "adm-eyebrow block"
       = f.select :levain_type, Flour.levain_types.keys.map { |k| [ k.capitalize, k ] }, {}, class: adm_field_class
+      label.flex.cursor-pointer.items-start.gap-2.pt-1
+        = f.check_box :feeds_levain, style: "accent-color: var(--brand);", class: "mt-1"
+        span.text-xs style="color: var(--text-muted);" Cette farine nourrit le levain de ce type : c'est à son prix qu'est compté le levain dans les coûtants.
 
   .grid.grid-cols-1.md:grid-cols-3.gap-6
     .space-y-2

@@ -33,6 +33,13 @@ class Flour < ApplicationRecord
   # somme dans l'admin plutôt que de l'imposer — c'est un choix de boulanger.
   def price_unit_label = "kg"
 
+  # Farine qui nourrit le levain d'un type (froment ou seigle). Le levain d'une
+  # pâte de petit épeautre, par exemple, est un levain de seigle : il est fait
+  # de farine de seigle.
+  def self.levain_flour_for(levain_type)
+    not_deleted.where(feeds_levain: true, levain_type: levain_type).order(:position, :id).first
+  end
+
   def panification_ratios_sum
     [ flour_ratio, water_ratio, salt_ratio, levain_ratio ].compact.sum
   end

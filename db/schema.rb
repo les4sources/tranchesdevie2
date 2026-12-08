@@ -211,6 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.decimal "salt_ratio", precision: 10, scale: 5, default: "0.012", null: false
     t.datetime "updated_at", null: false
     t.decimal "water_ratio", precision: 10, scale: 5, default: "0.391", null: false
+    t.boolean "feeds_levain", default: false, null: false
     t.index ["deleted_at"], name: "index_flours_on_deleted_at"
     t.index ["name"], name: "index_flours_on_name", unique: true, where: "(deleted_at IS NULL)"
   end

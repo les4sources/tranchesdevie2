@@ -22,8 +22,9 @@ p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
       thead
         tr
           th À partir du
-          th.text-right Prix / kg
+          th.text-right = "Prix / #{@owner.price_unit_label}"
           th État
+          th Origine
           th.text-right Actions
       tbody
         - if @prices.any?
@@ -39,9 +40,14 @@ p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
                   = adm_chip "En vigueur", tone: :success
                 - else
                   span style="color: var(--text-faint);" Historique
+              td
+                - if price.purchase_item
+                  = link_to "Achat #{price.purchase_item.purchase.supplier.name}", admin_purchase_path(price.purchase_item.purchase), class: "adm-rowaction"
+                - else
+                  span style="color: var(--text-muted);" Saisie manuelle
               td.whitespace-nowrap.text-right
                 = link_to "Corriger", (@owner.is_a?(Ingredient) ? edit_admin_settings_ingredient_kilo_price_path(@owner, price) : edit_admin_settings_flour_kilo_price_path(@owner, price)), class: "adm-rowaction mr-3"
                 = button_to "Supprimer", (@owner.is_a?(Ingredient) ? admin_settings_ingredient_kilo_price_path(@owner, price) : admin_settings_flour_kilo_price_path(@owner, price)), method: :delete, data: { turbo_confirm: "Supprimer ce palier ? Les calculs de la période concernée retomberont sur le palier précédent." }, class: "adm-rowaction", form: { class: "inline" }
         - else
-          = adm_empty_row colspan: 4, title: "Aucun prix enregistré", hint: "Tant qu'aucun prix n'existe, le coût de cet élément est signalé comme inconnu — il n'est jamais compté pour zéro." do
+          = adm_empty_row colspan: 5, title: "Aucun prix enregistré", hint: "Tant qu'aucun prix n'existe, le coût de cet élément est signalé comme inconnu — il n'est jamais compté pour zéro." do
             = link_to "Nouveau prix", (@owner.is_a?(Ingredient) ? new_admin_settings_ingredient_kilo_price_path(@owner) : new_admin_settings_flour_kilo_price_path(@owner)), class: adm_btn_class(:primary)

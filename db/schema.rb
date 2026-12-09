@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -189,8 +189,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.datetime "created_at", null: false
     t.bigint "flour_id", null: false
     t.datetime "updated_at", null: false
+    t.bigint "purchase_item_id"
     t.index ["flour_id", "active_from"], name: "index_flour_prices_on_flour_id_and_active_from"
     t.index ["flour_id"], name: "index_flour_prices_on_flour_id"
+    t.index ["purchase_item_id"], name: "index_flour_prices_on_purchase_item_id"
   end
 
   create_table "flours", force: :cascade do |t|
@@ -209,6 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.decimal "salt_ratio", precision: 10, scale: 5, default: "0.012", null: false
     t.datetime "updated_at", null: false
     t.decimal "water_ratio", precision: 10, scale: 5, default: "0.391", null: false
+    t.boolean "feeds_levain", default: false, null: false
     t.index ["deleted_at"], name: "index_flours_on_deleted_at"
     t.index ["name"], name: "index_flours_on_name", unique: true, where: "(deleted_at IS NULL)"
   end
@@ -241,8 +244,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.datetime "created_at", null: false
     t.bigint "ingredient_id", null: false
     t.datetime "updated_at", null: false
+    t.bigint "purchase_item_id"
     t.index ["ingredient_id", "active_from"], name: "index_ingredient_prices_on_ingredient_id_and_active_from"
     t.index ["ingredient_id"], name: "index_ingredient_prices_on_ingredient_id"
+    t.index ["purchase_item_id"], name: "index_ingredient_prices_on_purchase_item_id"
   end
 
   create_table "ingredients", force: :cascade do |t|
@@ -252,6 +257,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.integer "position", default: 0
     t.integer "unit_type", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.boolean "panification_salt", default: false, null: false
     t.index ["deleted_at"], name: "index_ingredients_on_deleted_at"
     t.index ["name"], name: "index_ingredients_on_name", unique: true, where: "(deleted_at IS NULL)"
   end
@@ -594,6 +600,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.bigint "product_id", null: false
     t.boolean "track_capacity_separately", default: false, null: false
     t.datetime "updated_at", null: false
+    t.boolean "automatic_cost_price", default: true, null: false
     t.index ["mold_type_id"], name: "index_product_variants_on_mold_type_id"
     t.index ["product_id"], name: "index_product_variants_on_product_id"
   end
@@ -627,6 +634,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.index ["category"], name: "index_products_on_category"
     t.index ["deleted_at"], name: "index_products_on_deleted_at"
     t.index ["internal_category"], name: "index_products_on_internal_category"
+  end
+
+  create_table "purchase_items", force: :cascade do |t|
+    t.bigint "purchase_id", null: false
+    t.string "purchasable_type", null: false
+    t.bigint "purchasable_id", null: false
+    t.decimal "quantity", precision: 12, scale: 3, null: false
+    t.integer "amount_cents", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purchasable_type", "purchasable_id"], name: "index_purchase_items_on_purchasable"
+    t.index ["purchase_id"], name: "index_purchase_items_on_purchase_id"
+  end
+
+  create_table "purchases", force: :cascade do |t|
+    t.bigint "supplier_id", null: false
+    t.date "purchased_on", null: false
+    t.string "reference"
+    t.integer "claudy_invoice_id"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purchased_on"], name: "index_purchases_on_purchased_on"
+    t.index ["supplier_id"], name: "index_purchases_on_supplier_id"
   end
 
   create_table "revenue_parameters", force: :cascade do |t|
@@ -841,14 +872,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
     t.index ["tenant_id"], name: "index_stripe_events_on_tenant_id"
   end
 
+  create_table "suppliers", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "contact"
+    t.text "notes"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deleted_at"], name: "index_suppliers_on_deleted_at"
+    t.index ["name"], name: "index_suppliers_on_name", unique: true, where: "(deleted_at IS NULL)"
+  end
+
   create_table "variant_cost_prices", force: :cascade do |t|
     t.date "active_from", null: false
     t.integer "amount_cents", null: false
     t.datetime "created_at", null: false
     t.bigint "product_variant_id", null: false
     t.datetime "updated_at", null: false
+    t.string "source", default: "manual", null: false
+    t.bigint "purchase_id"
+    t.integer "material_cost_cents"
     t.index ["product_variant_id", "active_from"], name: "idx_on_product_variant_id_active_from_f6d86da26b"
     t.index ["product_variant_id"], name: "index_variant_cost_prices_on_product_variant_id"
+    t.index ["purchase_id"], name: "index_variant_cost_prices_on_purchase_id"
   end
 
   create_table "variant_group_restrictions", force: :cascade do |t|
@@ -931,10 +977,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
   add_foreign_key "customer_groups", "groups"
   add_foreign_key "email_messages", "party_requests"
   add_foreign_key "flour_prices", "flours"
+  add_foreign_key "flour_prices", "purchase_items"
   add_foreign_key "group_product_discounts", "groups"
   add_foreign_key "group_product_discounts", "product_variants"
   add_foreign_key "group_product_discounts", "products"
   add_foreign_key "ingredient_prices", "ingredients"
+  add_foreign_key "ingredient_prices", "purchase_items"
   add_foreign_key "invoice_orders", "invoices"
   add_foreign_key "invoice_orders", "orders"
   add_foreign_key "invoices", "customers"
@@ -971,6 +1019,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
   add_foreign_key "product_variants", "mold_types"
   add_foreign_key "product_variants", "products"
   add_foreign_key "production_settings", "product_variants", column: "camembert_bread_variant_id"
+  add_foreign_key "purchase_items", "purchases"
+  add_foreign_key "purchases", "suppliers"
   add_foreign_key "revenue_partnership_memberships", "artisans"
   add_foreign_key "revenue_partnership_memberships", "revenue_partnerships"
   add_foreign_key "sales_location_costs", "sales_locations"
@@ -982,6 +1032,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_060000) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "variant_cost_prices", "product_variants"
+  add_foreign_key "variant_cost_prices", "purchases"
   add_foreign_key "variant_group_restrictions", "groups"
   add_foreign_key "variant_group_restrictions", "product_variants"
   add_foreign_key "variant_ingredients", "ingredients"

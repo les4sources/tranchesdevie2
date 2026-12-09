@@ -1,0 +1,79 @@
+- content_for :title, "Achat du #{l(@purchase.purchased_on)}"
+- content_for :layout, "admin"
+- money = ->(euros, precision: 2) { number_to_currency(euros, unit: "€", separator: ",", delimiter: " ", format: "%n %u", precision: precision) }
+
+= adm_page_header "Achat du #{l(@purchase.purchased_on)} — #{@purchase.supplier.name}" do
+  = link_to "Retour aux achats", admin_purchases_path, class: adm_btn_class(:ghost)
+  = button_to "Supprimer", admin_purchase_path(@purchase), method: :delete, class: adm_btn_class(:danger), form: { class: "inline", data: { turbo_confirm: "Supprimer cet achat ? Ses prix seront retirés et les coûtants recalculés." } }
+  = link_to "Modifier", edit_admin_purchase_path(@purchase), class: adm_btn_class(:primary)
+
+.adm-card.mb-4
+  .space-y-4.p-4
+    dl.grid.grid-cols-2.gap-6.md:grid-cols-4
+      div
+        dt.adm-eyebrow Fournisseur
+        dd.mt-1.text-sm style="color: var(--text-strong);" = @purchase.supplier.name
+      div
+        dt.adm-eyebrow N° de facture
+        dd.mt-1.text-sm style="color: var(--text-strong);" = @purchase.reference.presence || "—"
+      div
+        dt.adm-eyebrow Facture Claudy
+        dd.mt-1.text-sm style="color: var(--text-strong);" = @purchase.claudy_invoice_id ? "##{@purchase.claudy_invoice_id}" : "—"
+      div
+        dt.adm-eyebrow Total
+        dd.adm-grid-num.mt-1.text-sm.font-semibold style="color: var(--text-strong);" = money.(@purchase.total_euros)
+    - if @purchase.notes.present?
+      p.text-sm style="color: var(--text-body);" = @purchase.notes
+
+.adm-card.mb-4.overflow-hidden
+  .adm-cardhd
+    h2.text-sm.font-semibold style="color: var(--text-strong);" Matières et prix posés
+  table.adm-grid
+    thead
+      tr
+        th Matière
+        th.text-right Quantité
+        th.text-right Montant
+        th.text-right Prix unitaire
+        th.text-right Prix précédent
+    tbody
+      - @purchase.purchase_items.each do |item|
+        - subject = item.purchasable
+        - previous = subject.price_per_kg_cents_on(@purchase.purchased_on - 1)
+        tr
+          td
+            = link_to subject.name, (subject.is_a?(Flour) ? admin_settings_flour_kilo_prices_path(subject) : admin_settings_ingredient_kilo_prices_path(subject)), class: "adm-rowaction"
+          td.adm-grid-num.text-right = "#{number_with_precision(item.quantity, precision: 3, strip_insignificant_zeros: true, separator: ',')} #{item.unit_label}"
+          td.adm-grid-num.text-right = money.(item.amount_euros)
+          td.adm-grid-num.text-right.font-medium = "#{money.(item.unit_price_euros)}/#{item.by_piece? ? 'pc' : 'kg'}"
+          td.adm-grid-num.text-right style="color: var(--text-muted);"
+            - if previous
+              - delta = item.unit_price_cents - previous
+              = money.(previous / 100.0)
+              - unless delta.zero?
+                span.ml-1 style="color: #{delta.positive? ? 'var(--danger-700)' : 'var(--success-700)'};" = "(#{'+' if delta.positive?}#{(delta * 100.0 / previous).round(1).to_s.tr('.', ',')} %)" if previous.positive?
+            - else
+              | —
+
+.adm-card.overflow-hidden
+  .adm-cardhd
+    h2.text-sm.font-semibold style="color: var(--text-strong);" Coûtants mis à jour par cet achat
+    span.adm-eyebrow = "#{@cost_prices.size} variante#{'s' if @cost_prices.size > 1}"
+  table.adm-grid
+    thead
+      tr
+        th Produit
+        th.text-right Coûtant
+        th.text-right Avant
+    tbody
+      - if @cost_prices.any?
+        - @cost_prices.each do |cost|
+          - variant = cost.product_variant
+          - before = variant.variant_cost_prices.where(active_from: ...cost.active_from).ordered.first
+          tr
+            td
+              = link_to "#{variant.product.name} — #{variant.name}", cost_history_admin_product_path(variant.product), class: "adm-rowaction"
+            td.adm-grid-num.text-right.font-semibold = money.(cost.amount_euros)
+            td.adm-grid-num.text-right style="color: var(--text-muted);" = before ? money.(before.amount_euros) : "—"
+      - else
+        = adm_empty_row colspan: 3, title: "Aucun coûtant n'a changé", hint: "Soit les prix sont identiques, soit aucune variante en calcul automatique n'utilise ces matières, soit il manque un prix dans leur recette."

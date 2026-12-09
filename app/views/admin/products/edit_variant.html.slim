@@ -38,9 +38,16 @@
         p style="color: var(--text-muted);" La variante reste comptée dans la capacité de son moule, mais son nombre apparaît en plus sur une ligne dédiée (« dont … »).
 
   .adm-panel.space-y-3
-    span.adm-eyebrow.block Prix coûtant (historisé par date d'activation)
+    .flex.flex-wrap.items-center.justify-between.gap-2
+      span.adm-eyebrow.block Prix coûtant (historisé par date d'activation)
+      = link_to "Historique et calcul", cost_history_admin_product_path(@product), class: "adm-rowaction"
+    label.flex.cursor-pointer.items-start.gap-3
+      = f.check_box :automatic_cost_price, style: "accent-color: var(--brand);", class: "mt-1"
+      span.text-sm
+        span.font-medium style="color: var(--text-body);" Calculer le coûtant à partir des achats
+        span.block style="color: var(--text-muted);" À chaque achat de farine ou d'ingrédient, le coût des matières de la recette est recalculé au nouveau prix et un palier daté de l'achat est ajouté. Décochez pour garder un coûtant saisi à la main.
     p.text-sm style="color: var(--text-muted);"
-      | Saisissez le prix coûtant de la variante et la date à partir de laquelle il s'applique. L'historique est conservé : le coûtant retenu à une date donnée est le dernier saisi dont la date d'activation est antérieure ou égale.
+      | Vous pouvez aussi saisir un coûtant à la main avec sa date d'activation. L'historique est conservé : le coûtant retenu à une date donnée est le dernier dont la date d'activation est antérieure ou égale.
     .space-y-3
       = f.fields_for :variant_cost_prices do |cp_form|
         - cost_price = cp_form.object
@@ -53,6 +60,9 @@
           .flex-1
             = cp_form.label :active_from, "Date d'activation", class: "adm-eyebrow mb-1 block"
             = cp_form.date_field :active_from, class: adm_field_class
+          - if cost_price.persisted?
+            .pb-2
+              = adm_chip (cost_price.computed? ? "Calculé" : "Manuel"), tone: (cost_price.computed? ? :water : :neutral)
           - if cost_price.persisted?
             label.flex.cursor-pointer.items-center.gap-2
               = cp_form.check_box :_destroy, style: "accent-color: var(--danger-600);"

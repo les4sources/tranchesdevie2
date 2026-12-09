@@ -1,0 +1,97 @@
+- content_for :title, "Coûtants — #{@product.name}"
+- content_for :layout, "admin"
+
+= adm_page_header "Coûtants — #{@product.name}" do
+  = link_to "Achats", admin_purchases_path, class: adm_btn_class(:default)
+  = link_to "Retour au produit", admin_product_path(@product), class: adm_btn_class(:ghost)
+
+p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
+  | Le coûtant calculé, c'est la recette de la variante (pâte, farines, sel, levain, ingrédients) valorisée aux derniers prix d'achat : le coût des matières premières. Chaque achat qui change le résultat ajoute un palier daté : les périodes passées gardent leur coûtant.
+
+- if @variants.empty?
+  .adm-card.p-6.text-sm style="color: var(--text-muted);" Ce produit n'a pas encore de variante.
+
+- @variants.each do |variant|
+  - breakdown = @breakdowns[variant]
+  - prices = variant.variant_cost_prices.sort_by { |p| [ p.active_from, p.id ] }.reverse
+  - current = variant.cost_price_cents
+  .adm-card.mb-4.overflow-hidden
+    .adm-cardhd
+      h2.text-sm.font-semibold style="color: var(--text-strong);"
+        = variant.name
+        span.ml-2.font-normal style="color: var(--text-muted);" = "vendu #{number_to_currency(variant.price_euros, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}"
+      .flex.items-center.gap-2
+        - if variant.automatic_cost_price?
+          = adm_chip "Calcul automatique", tone: :water
+        - else
+          = adm_chip "Saisie manuelle", tone: :neutral
+        = link_to "Modifier", edit_variant_admin_product_path(@product, variant), class: "adm-rowaction"
+
+    .grid.grid-cols-1.gap-0.lg:grid-cols-2
+      .p-4 style="border-right: 1px solid var(--border-subtle);"
+        .mb-3.flex.items-baseline.justify-between
+          span.adm-eyebrow Calcul au prix du jour
+          - if breakdown.complete?
+            span.adm-grid-num.text-lg.font-semibold style="color: var(--text-strong);" = number_to_currency(breakdown.total_cost_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")
+        - if breakdown.lines.empty?
+          p.text-sm style="color: var(--text-muted);" Pas de recette : ni quantité de pâte, ni ingrédient sur cette variante.
+        - else
+          table.adm-grid
+            thead
+              tr
+                th Matière
+                th.text-right Quantité
+                th.text-right Prix
+                th.text-right Coût
+            tbody
+              - breakdown.lines.each do |line|
+                tr
+                  td = line.label
+                  td.adm-grid-num.text-right = "#{number_with_delimiter(line.quantity, separator: ',', delimiter: ' ')} #{line.unit}"
+                  td.adm-grid-num.text-right
+                    - if line.priced?
+                      = "#{number_to_currency(line.unit_price_cents / 100.0, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}/#{line.unit == 'g' ? 'kg' : 'pc'}"
+                    - else
+                      = adm_chip "aucun prix", tone: :warning
+                  td.adm-grid-num.text-right = line.priced? ? number_to_currency(line.cost_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u", precision: 3) : "—"
+          - unless breakdown.complete?
+            p.mt-3.text-sm style="color: var(--warning-700);"
+              | Calcul incomplet : une matière n'a pas encore de prix. Le coûtant en vigueur reste inchangé tant qu'il manque un prix.
+
+      .p-4
+        .mb-3.flex.items-baseline.justify-between
+          span.adm-eyebrow Historique
+          - if current
+            span.text-sm style="color: var(--text-muted);" = "en vigueur : #{number_to_currency(current / 100.0, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}"
+        = cost_history_chart(prices)
+        - if prices.empty?
+          p.text-sm style="color: var(--text-muted);" Aucun coûtant enregistré.
+        - else
+          table.adm-grid.mt-2
+            thead
+              tr
+                th À partir du
+                th.text-right Coûtant
+                th.text-right Écart
+                th Origine
+            tbody
+              - prices.each_with_index do |price, index|
+                - previous = prices[index + 1]
+                tr
+                  td = l(price.active_from)
+                  td.adm-grid-num.text-right.font-medium = number_to_currency(price.amount_euros, unit: "€", separator: ",", delimiter: " ", format: "%n %u")
+                  td.adm-grid-num.text-right
+                    - if previous
+                      - delta = price.amount_cents - previous.amount_cents
+                      span style="color: #{delta.positive? ? 'var(--danger-700)' : (delta.negative? ? 'var(--success-700)' : 'var(--text-muted)')};"
+                        = "#{'+' if delta.positive?}#{number_to_currency(delta / 100.0, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}"
+                    - else
+                      span style="color: var(--text-faint);" —
+                  td
+                    - if price.computed?
+                      - if price.purchase
+                        = link_to "Achat #{price.purchase.supplier.name} du #{l(price.purchase.purchased_on, format: :short)}", admin_purchase_path(price.purchase), class: "adm-rowaction"
+                      - else
+                        span style="color: var(--text-muted);" Recalcul
+                    - else
+                      span style="color: var(--text-muted);" Saisie manuelle

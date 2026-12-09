@@ -13,7 +13,9 @@ module Admin
       @purchases = Purchase.ordered.includes(:supplier, purchase_items: :purchasable)
       @flours = Flour.not_deleted.ordered
       @ingredients = Ingredient.not_deleted.ordered
-      @last_purchase_on = PurchaseItem.joins(:purchase)
+      @year = Date.current.year
+      @expense_totals = Purchase.expense_totals_between(Date.new(@year, 1, 1)..Date.new(@year, 12, 31))
+      @last_purchase_on = PurchaseItem.materials.joins(:purchase)
                                       .group(:purchasable_type, :purchasable_id)
                                       .maximum("purchases.purchased_on")
     end
@@ -87,7 +89,7 @@ module Admin
     def purchase_params
       params.require(:purchase).permit(
         :supplier_id, :purchased_on, :reference, :claudy_invoice_id, :notes,
-        purchase_items_attributes: [ :id, :purchasable_key, :quantity, :amount_euros, :_destroy ]
+        purchase_items_attributes: [ :id, :purchasable_key, :description, :quantity, :amount_euros, :_destroy ]
       )
     end
   end

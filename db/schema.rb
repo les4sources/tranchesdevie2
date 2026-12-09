@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -638,12 +638,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
 
   create_table "purchase_items", force: :cascade do |t|
     t.bigint "purchase_id", null: false
-    t.string "purchasable_type", null: false
-    t.bigint "purchasable_id", null: false
-    t.decimal "quantity", precision: 12, scale: 3, null: false
+    t.string "purchasable_type"
+    t.bigint "purchasable_id"
+    t.decimal "quantity", precision: 12, scale: 3
     t.integer "amount_cents", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "expense_category"
+    t.string "description"
     t.index ["purchasable_type", "purchasable_id"], name: "index_purchase_items_on_purchasable"
     t.index ["purchase_id"], name: "index_purchase_items_on_purchase_id"
   end

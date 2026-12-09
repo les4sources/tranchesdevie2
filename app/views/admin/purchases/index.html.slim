@@ -36,7 +36,7 @@ p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
                   - if purchase.reference.present?
                     span.block.text-xs style="color: var(--text-muted);" = purchase.reference
                 td.text-sm
-                  = purchase.purchase_items.map { |item| "#{item.purchasable.name} #{number_with_precision(item.quantity, precision: 3, strip_insignificant_zeros: true, separator: ',')} #{item.by_piece? ? 'pc' : 'kg'}" }.join(" · ")
+                  = purchase.purchase_items.map { |item| item.material? ? "#{item.label} #{number_with_precision(item.quantity, precision: 3, strip_insignificant_zeros: true, separator: ',')} #{item.by_piece? ? 'pc' : 'kg'}" : item.label }.join(" · ")
                 td.adm-grid-num.text-right.whitespace-nowrap = money.(purchase.total_euros)
                 td.whitespace-nowrap.text-right
                   = link_to "Voir", admin_purchase_path(purchase), class: "adm-rowaction"
@@ -44,29 +44,44 @@ p.-mt-2.mb-4.text-sm style="color: var(--text-muted);"
             = adm_empty_row colspan: 5, title: "Aucun achat enregistré", hint: "Encodez une facture de farine, de sel, de noix… pour mettre à jour les prix et les coûtants." do
               = link_to "Nouvel achat", new_admin_purchase_path, class: adm_btn_class(:primary)
 
-  .adm-card.overflow-hidden
-    .adm-cardhd
-      h2.text-sm.font-semibold style="color: var(--text-strong);" Prix en vigueur
-    table.adm-grid
-      thead
-        tr
-          th Matière
-          th.text-right Prix
-          th.text-right Dernier achat
-      tbody
-        - [ [ "Farines", @flours ], [ "Ingrédients", @ingredients ] ].each do |heading, subjects|
+  .space-y-4
+    .adm-card.overflow-hidden
+      .adm-cardhd
+        h2.text-sm.font-semibold style="color: var(--text-strong);" Prix en vigueur
+      table.adm-grid
+        thead
           tr
-            td.adm-eyebrow colspan=3 = heading
-          - subjects.each do |subject|
-            - price = subject.price_per_kg_euros_on
+            th Matière
+            th.text-right Prix
+            th.text-right Dernier achat
+        tbody
+          - [ [ "Farines", @flours ], [ "Ingrédients", @ingredients ] ].each do |heading, subjects|
             tr
-              td
-                = link_to subject.name, (subject.is_a?(Flour) ? admin_settings_flour_kilo_prices_path(subject) : admin_settings_ingredient_kilo_prices_path(subject)), class: "adm-rowaction"
-              td.adm-grid-num.text-right.whitespace-nowrap
-                - if price
-                  = "#{money.(price)}/#{subject.price_unit_label}"
-                - else
-                  = adm_chip "aucun prix", tone: :warning
-              td.adm-grid-num.text-right.whitespace-nowrap style="color: var(--text-muted);"
-                - last = @last_purchase_on[[ subject.class.name, subject.id ]]
-                = last ? l(last, format: :short) : "—"
+              td.adm-eyebrow colspan=3 = heading
+            - subjects.each do |subject|
+              - price = subject.price_per_kg_euros_on
+              tr
+                td
+                  = link_to subject.name, (subject.is_a?(Flour) ? admin_settings_flour_kilo_prices_path(subject) : admin_settings_ingredient_kilo_prices_path(subject)), class: "adm-rowaction"
+                td.adm-grid-num.text-right.whitespace-nowrap
+                  - if price
+                    = "#{money.(price)}/#{subject.price_unit_label}"
+                  - else
+                    = adm_chip "aucun prix", tone: :warning
+                td.adm-grid-num.text-right.whitespace-nowrap style="color: var(--text-muted);"
+                  - last = @last_purchase_on[[ subject.class.name, subject.id ]]
+                  = last ? l(last, format: :short) : "—"
+
+    .adm-card.overflow-hidden
+      .adm-cardhd
+        h2.text-sm.font-semibold style="color: var(--text-strong);" = "Autres frais #{@year}"
+      table.adm-grid
+        tbody
+          - PurchaseItem::EXPENSE_CATEGORIES.each do |key, label|
+            tr
+              td = label
+              td.adm-grid-num.text-right.whitespace-nowrap = money.(@expense_totals[key].to_i / 100.0)
+          tr
+            td.font-semibold Total
+            td.adm-grid-num.text-right.whitespace-nowrap.font-semibold = money.(@expense_totals.values.sum / 100.0)
+      p.px-4.pb-4.pt-2.text-xs style="color: var(--text-muted);" Livraisons, emballages, matériel… encodés comme lignes « autres frais » dans les achats. Ils ne changent pas les coûtants.

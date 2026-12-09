@@ -1,6 +1,6 @@
 - flours = Flour.not_deleted.ordered.to_a
 - ingredients = Ingredient.not_deleted.ordered.to_a
-- options = { "Farines" => flours.map { |f| [ "#{f.name} (kg)", "Flour:#{f.id}" ] }, "Ingrédients" => ingredients.map { |i| [ "#{i.name} (#{i.weight? ? 'kg' : 'pièces'})", "Ingredient:#{i.id}" ] } }
+- options = { "Farines" => flours.map { |f| [ "#{f.name} (kg)", "Flour:#{f.id}" ] }, "Ingrédients" => ingredients.map { |i| [ "#{i.name} (#{i.weight? ? 'kg' : 'pièces'})", "Ingredient:#{i.id}" ] }, "Autres frais (sans matière)" => PurchaseItem::EXPENSE_CATEGORIES.map { |key, label| [ label, "Expense:#{key}" ] } }
 
 = form_with model: [:admin, purchase], local: true, class: "space-y-4" do |f|
   - if purchase.errors.any?
@@ -34,33 +34,35 @@
 
   .adm-card.overflow-hidden
     .adm-cardhd
-      h2.text-sm.font-semibold style="color: var(--text-strong);" Matières achetées
-      span.adm-eyebrow Quantité en kg (ou en pièces) · montant de la ligne
+      h2.text-sm.font-semibold style="color: var(--text-strong);" Lignes de l'achat
+      span.adm-eyebrow Quantité en kg (ou en pièces) · montant TVA comprise
     .space-y-0
       = f.fields_for :purchase_items do |item_form|
         - item = item_form.object
         .grid.grid-cols-1.gap-3.p-4.sm:grid-cols-12.sm:items-end style="border-bottom: 1px solid var(--border-subtle);"
           - if item.persisted?
             = item_form.hidden_field :id
-          .sm:col-span-5
-            = item_form.label :purchasable_key, "Matière", class: "adm-eyebrow mb-1 block"
+          .sm:col-span-4
+            = item_form.label :purchasable_key, "Matière ou frais", class: "adm-eyebrow mb-1 block"
             = item_form.select :purchasable_key, grouped_options_for_select(options, item.purchasable_key), { include_blank: "—" }, class: adm_field_class
+          .sm:col-span-3
+            = item_form.label :description, "Précision", class: "adm-eyebrow mb-1 block"
+            = item_form.text_field :description, placeholder: "Facultatif : « sacs kraft 2 kg », « pelle à enfourner »…", class: adm_field_class
           .sm:col-span-2
             = item_form.label :quantity, "Quantité", class: "adm-eyebrow mb-1 block"
             = item_form.text_field :quantity, value: (item.quantity && number_with_precision(item.quantity, precision: 3, strip_insignificant_zeros: true, separator: ",")), inputmode: "decimal", placeholder: "25", class: adm_field_class
           .sm:col-span-2
             = item_form.label :amount_euros, "Montant (€)", class: "adm-eyebrow mb-1 block"
-            = item_form.text_field :amount_euros, value: item.amount_euros, inputmode: "decimal", placeholder: "37,50", class: adm_field_class
-          .sm:col-span-2.pb-2.text-sm style="color: var(--text-muted);"
+            = item_form.text_field :amount_euros, value: (item.amount_euros && number_with_precision(item.amount_euros, precision: 2, separator: ",")), inputmode: "decimal", placeholder: "37,50", class: adm_field_class
             - if item.persisted? && item.unit_price_euros
-              = "#{number_to_currency(item.unit_price_euros, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}/#{item.by_piece? ? 'pc' : 'kg'}"
+              p.mt-1.text-xs style="color: var(--text-muted);" = "soit #{number_to_currency(item.unit_price_euros, unit: '€', separator: ',', delimiter: ' ', format: '%n %u')}/#{item.by_piece? ? 'pc' : 'kg'}"
           .sm:col-span-1.pb-2
             - if item.persisted?
               label.flex.cursor-pointer.items-center.gap-2
                 = item_form.check_box :_destroy, style: "accent-color: var(--danger-600);"
                 span.text-xs style="color: var(--text-muted);" Retirer
     p.p-4.text-xs style="color: var(--text-muted);"
-      | Les lignes vides sont ignorées. Une matière manque à la liste ? Ajoutez-la dans
+      | Les lignes vides sont ignorées. Les « autres frais » (livraison, sacs, matériel…) comptent dans le total et dans les frais de la boulangerie, sans toucher aux coûtants. Une matière manque à la liste ? Ajoutez-la dans
       =< link_to "Farines", admin_settings_flours_path, class: "adm-rowaction"
       |  ou
       =< link_to "Ingrédients", admin_settings_ingredients_path, class: "adm-rowaction"

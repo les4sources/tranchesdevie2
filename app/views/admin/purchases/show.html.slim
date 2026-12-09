@@ -37,7 +37,7 @@
         th.text-right Prix unitaire
         th.text-right Prix précédent
     tbody
-      - @purchase.purchase_items.each do |item|
+      - @purchase.purchase_items.select(&:material?).each do |item|
         - subject = item.purchasable
         - previous = subject.price_per_kg_cents_on(@purchase.purchased_on - 1)
         tr
@@ -54,6 +54,23 @@
                 span.ml-1 style="color: #{delta.positive? ? 'var(--danger-700)' : 'var(--success-700)'};" = "(#{'+' if delta.positive?}#{(delta * 100.0 / previous).round(1).to_s.tr('.', ',')} %)" if previous.positive?
             - else
               | —
+
+- expenses = @purchase.purchase_items.select(&:expense?)
+- if expenses.any?
+  .adm-card.mb-4.overflow-hidden
+    .adm-cardhd
+      h2.text-sm.font-semibold style="color: var(--text-strong);" Autres frais
+      span.adm-eyebrow Sans effet sur les coûtants
+    table.adm-grid
+      thead
+        tr
+          th Frais
+          th.text-right Montant
+      tbody
+        - expenses.each do |item|
+          tr
+            td = item.label
+            td.adm-grid-num.text-right = money.(item.amount_euros)
 
 .adm-card.overflow-hidden
   .adm-cardhd

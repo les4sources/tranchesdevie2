@@ -23,12 +23,18 @@ class Purchase < ApplicationRecord
 
   def total_euros = (total_cents / 100.0).round(2)
 
+  # Frais sans matière d'une période, par catégorie (cents).
+  def self.expense_totals_between(range)
+    PurchaseItem.expenses.joins(:purchase).where(purchases: { purchased_on: range })
+                .group(:expense_category).sum(:amount_cents)
+  end
+
   private
 
   def blank_item?(attributes)
     return false if attributes["id"].present? || attributes["_destroy"].present?
 
-    %w[purchasable_key quantity amount_euros].all? { |key| attributes[key].to_s.strip.blank? }
+    %w[purchasable_key quantity amount_euros description].all? { |key| attributes[key].to_s.strip.blank? }
   end
 
   def at_least_one_item

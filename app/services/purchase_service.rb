@@ -25,7 +25,7 @@ class PurchaseService
 
   def save(attributes)
     previous_date = @purchase.purchased_on_was if @purchase.persisted?
-    previous_subjects = @purchase.persisted? ? @purchase.purchase_items.map(&:purchasable).compact : []
+    previous_subjects = @purchase.persisted? ? @purchase.purchase_items.filter_map(&:purchasable) : []
     @purchase.assign_attributes(attributes)
 
     refresh = nil
@@ -35,7 +35,7 @@ class PurchaseService
       @purchase.purchase_items.reload.each { |item| sync_price(item) }
       @purchase.variant_cost_prices.where(source: "computed").destroy_all
 
-      subjects = (previous_subjects + @purchase.purchase_items.map(&:purchasable)).uniq
+      subjects = (previous_subjects + @purchase.purchase_items.filter_map(&:purchasable)).uniq
       refresh = CostPriceRefresher.call(
         variants: CostPriceRefresher.variants_using(subjects),
         dates: [ previous_date, @purchase.purchased_on ],
@@ -47,7 +47,7 @@ class PurchaseService
   end
 
   def destroy
-    subjects = @purchase.purchase_items.map(&:purchasable).compact
+    subjects = @purchase.purchase_items.filter_map(&:purchasable)
     date = @purchase.purchased_on
 
     ActiveRecord::Base.transaction do
@@ -62,6 +62,10 @@ class PurchaseService
   def sync_price(item)
     owner = item.purchasable
     prices = [ item.flour_price, item.ingredient_price ].compact
+
+    # Un frais sans matière ne pose aucun prix (et perd celui d'avant s'il
+    # était une matière).
+    return prices.each(&:destroy!) if owner.nil?
 
     # La matière a changé sur la ligne : l'ancien palier part avec elle.
     stale = prices.reject { |p| p.respond_to?(:flour) ? p.flour == owner : p.ingredient == owner }

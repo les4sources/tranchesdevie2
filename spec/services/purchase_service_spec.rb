@@ -98,4 +98,27 @@ RSpec.describe PurchaseService do
     expect(result).not_to be_success
     expect(Purchase.count).to eq(0)
   end
+
+  it "enregistre un frais sans matière (livraison) sans toucher aux prix ni aux coûtants" do
+    purchase = Purchase.new(supplier: supplier)
+    result = described_class.save(purchase, purchased_on: Date.new(2026, 12, 3), purchase_items_attributes: {
+      "0" => item(froment, "25", "37,50"),
+      "1" => { purchasable_key: "Expense:livraison", description: "Livraison Grange", quantity: "", amount_euros: "13,07" }
+    })
+
+    expect(result).to be_success
+    delivery = purchase.purchase_items.find_by(expense_category: "livraison")
+    expect(delivery).to be_expense
+    expect(delivery.label).to eq("Livraison — Livraison Grange")
+    expect(purchase.total_cents).to eq(3_750 + 1_307)
+    expect(froment.flour_prices.sole.amount_cents).to eq(150)
+    expect(Purchase.expense_totals_between(Date.new(2026, 1, 1)..Date.new(2026, 12, 31))).to eq("livraison" => 1_307)
+  end
+
+  it "refuse une ligne de frais sans catégorie ni matière" do
+    result = described_class.save(Purchase.new(supplier: supplier), purchased_on: Date.new(2026, 12, 3),
+                                                                     purchase_items_attributes: { "0" => { purchasable_key: "", description: "Sacs", amount_euros: "20" } })
+
+    expect(result).not_to be_success
+  end
 end

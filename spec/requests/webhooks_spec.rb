@@ -152,6 +152,33 @@ RSpec.describe 'Stripe webhook', type: :request do
     end
   end
 
+  describe 'charge.refunded' do
+    def fabricate_charge_refunded_event(fully_refunded:)
+      charge = double('Stripe::Charge', payment_intent: pi_id, refunded: fully_refunded)
+      double('Stripe::Event', id: "evt_#{SecureRandom.hex(6)}", type: 'charge.refunded',
+                              data: double('event_data', object: charge))
+    end
+
+    before do
+      order.update!(status: :ready)
+      create(:payment, order: order, status: :succeeded)
+    end
+
+    it 'marque le paiement remboursé et annule la commande quand tout est rendu' do
+      deliver(fabricate_charge_refunded_event(fully_refunded: true))
+
+      expect(order.payment.reload.status).to eq('refunded')
+      expect(order.reload.status).to eq('cancelled')
+    end
+
+    it 'ne touche à rien pour un remboursement partiel' do
+      deliver(fabricate_charge_refunded_event(fully_refunded: false))
+
+      expect(order.payment.reload.status).to eq('succeeded')
+      expect(order.reload.status).to eq('ready')
+    end
+  end
+
   describe 'refund failure (charge.refund.updated)' do
     def fabricate_refund_event(status:, failure_reason: 'expired_or_canceled_card')
       refund = double('Stripe::Refund', status: status, payment_intent: pi_id, failure_reason: failure_reason)

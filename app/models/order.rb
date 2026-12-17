@@ -448,8 +448,11 @@ class Order < ApplicationRecord
   end
 
   class << self
+    # Toutes les commandes finalisées de la période, Pizza parties comprises :
+    # une party n'a pas de fournée et la jointure interne de `in_bake_day_range`
+    # la faisait disparaître du CA (écart avec « Revenus boulangers », déc. 2026).
     def revenue_between(start_date, end_date)
-      completed.in_bake_day_range(start_date, end_date).sum(:total_cents)
+      completed.in_event_date_range(start_date, end_date).sum(:total_cents)
     end
 
     # Total des commissions Stripe (en cents) prélevées sur les commandes
@@ -457,7 +460,7 @@ class Order < ApplicationRecord
     # (portefeuille, encaissement manuel) n'ont pas de commission.
     def stripe_fees_between(start_date, end_date)
       completed
-        .in_bake_day_range(start_date, end_date)
+        .in_event_date_range(start_date, end_date)
         .joins(:payment)
         .sum("payments.stripe_fee_cents")
     end
@@ -488,7 +491,7 @@ class Order < ApplicationRecord
 
     # Remboursements Stripe : commandes dont le paiement a été remboursé.
     def stripe_refunds_between(start_date, end_date)
-      scope = in_bake_day_range(start_date, end_date)
+      scope = in_event_date_range(start_date, end_date)
                 .joins(:payment)
                 .merge(Payment.refunded)
 
@@ -501,9 +504,7 @@ class Order < ApplicationRecord
 
     # Remboursements portefeuille : transactions de type `order_refund`.
     def wallet_refunds_between(start_date, end_date)
-      scope = WalletTransaction.order_refund
-                .joins(order: :bake_day)
-                .where(bake_days: { baked_on: start_date..end_date })
+      scope = wallet_refunds_scope(start_date, end_date)
 
       {
         count: scope.count,
@@ -534,7 +535,7 @@ class Order < ApplicationRecord
     end
 
     def stripe_refund_details_between(start_date, end_date)
-      in_bake_day_range(start_date, end_date)
+      in_event_date_range(start_date, end_date)
         .joins(:payment)
         .merge(Payment.refunded)
         .preload(:customer, :payment)
@@ -551,9 +552,7 @@ class Order < ApplicationRecord
     end
 
     def wallet_refund_details_between(start_date, end_date)
-      WalletTransaction.order_refund
-        .joins(order: :bake_day)
-        .where(bake_days: { baked_on: start_date..end_date })
+      wallet_refunds_scope(start_date, end_date)
         .preload(order: :customer)
         .map do |transaction|
           {
@@ -653,7 +652,7 @@ class Order < ApplicationRecord
       total_revenue = Arel.sql("SUM(orders.total_cents)")
 
       completed
-        .in_bake_day_range(start_date, end_date)
+        .in_event_date_range(start_date, end_date)
         .joins(:customer)
         .group("customers.id", "customers.first_name", "customers.last_name")
         .order(total_revenue.desc)
@@ -693,13 +692,14 @@ class Order < ApplicationRecord
     end
 
     def sales_by_month_between(start_date, end_date)
+      month = Arel.sql("DATE_TRUNC('month', COALESCE(party_events.held_on, bake_days.baked_on))")
+
       completed
-        .in_bake_day_range(start_date, end_date)
-        .joins(:bake_day)
-        .group(Arel.sql("DATE_TRUNC('month', bake_days.baked_on)"))
-        .order(Arel.sql("DATE_TRUNC('month', bake_days.baked_on)"))
+        .in_event_date_range(start_date, end_date)
+        .group(month)
+        .order(month)
         .pluck(
-          Arel.sql("DATE_TRUNC('month', bake_days.baked_on)"),
+          month,
           Arel.sql("COUNT(DISTINCT orders.id)"),
           Arel.sql("SUM(orders.total_cents)")
         ).map do |month, orders_count, total_cents|
@@ -727,6 +727,14 @@ class Order < ApplicationRecord
 
     private
 
+    # Recrédits portefeuille d'annulation, datés par la commande remboursée
+    # (fournée, ou événement pour une party). L'ancienne jointure interne sur la
+    # fournée ignorait les parties et ne filtrait pas les jours brouillon.
+    def wallet_refunds_scope(start_date, end_date)
+      WalletTransaction.order_refund
+                       .where(order_id: in_event_date_range(start_date, end_date).select(:id))
+    end
+
     # Parcourt chaque ligne des commandes finalisées de la période en fournissant
     # son CA NET (#153). Pour chaque commande, la remise (Σ prix bruts −
     # total_cents) est répartie au prorata du poids brut de ses lignes, en cents
@@ -735,7 +743,7 @@ class Order < ApplicationRecord
     # Yield : (order, order_item, net_cents_de_la_ligne).
     def each_net_order_line(start_date, end_date)
       completed
-        .in_bake_day_range(start_date, end_date)
+        .in_event_date_range(start_date, end_date)
         .includes(order_items: { product_variant: :product })
         .find_each do |order|
           items = order.order_items.to_a

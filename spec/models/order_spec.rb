@@ -291,6 +291,19 @@ RSpec.describe Order, type: :model do
 
       expect(Order.revenue_between(Date.new(2026, 5, 1), Date.new(2026, 5, 31))).to eq(2000)
     end
+
+    it 'compte les Pizza parties (sans fournée), datées par leur événement' do
+      create(:pickup_location, :default)
+      create(:order, :paid, bake_day: bake_day, total_cents: 2000)
+      event = create(:party_event, held_on: Date.new(2026, 5, 20))
+      create(:order, :paid, bake_day: nil, party_event: event, source: :party, total_cents: 18_000)
+      outside = create(:party_event, held_on: Date.new(2026, 6, 20))
+      create(:order, :paid, bake_day: nil, party_event: outside, source: :party, total_cents: 9_000)
+
+      expect(Order.revenue_between(Date.new(2026, 5, 1), Date.new(2026, 5, 31))).to eq(20_000)
+      expect(Order.sales_by_month_between(Date.new(2026, 5, 1), Date.new(2026, 5, 31)))
+        .to eq([ { month: Date.new(2026, 5, 1), orders_count: 2, total_cents: 20_000 } ])
+    end
   end
 
   describe '.refunds_summary_between' do
@@ -325,6 +338,27 @@ RSpec.describe Order, type: :model do
       expect(summary[:count]).to eq(0)
       expect(summary[:amount_cents]).to eq(0)
       expect(summary[:stripe_fee_cents]).to eq(0)
+    end
+
+    it 'compte les recrédits portefeuille d\'une Pizza party (sans fournée)' do
+      create(:pickup_location, :default)
+      event = create(:party_event, held_on: Date.new(2026, 5, 20))
+      party = create(:order, :cancelled, bake_day: nil, party_event: event, source: :party, total_cents: 18_000)
+      create(:wallet_transaction, :order_refund, order: party, amount_cents: 18_000)
+
+      summary = Order.refunds_summary_between(range_start, range_end)
+
+      expect(summary[:wallet][:count]).to eq(1)
+      expect(summary[:wallet][:amount_cents]).to eq(18_000)
+      expect(described_class.detailed_refunds_between(range_start, range_end).map { |r| r[:source] }).to eq([ :wallet ])
+    end
+
+    it 'ignore les remboursements portefeuille d\'un jour brouillon' do
+      draft = create(:bake_day, baked_on: Date.new(2026, 5, 15), draft: true)
+      order = create(:order, :cancelled, bake_day: draft, total_cents: 1500)
+      create(:wallet_transaction, :order_refund, order: order, amount_cents: 1500)
+
+      expect(Order.refunds_summary_between(range_start, range_end)[:wallet][:count]).to eq(0)
     end
 
     it 'ignore les paiements non remboursés' do

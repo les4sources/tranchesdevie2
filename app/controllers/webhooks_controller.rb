@@ -121,6 +121,12 @@ class WebhooksController < ApplicationController
 
   def handle_charge_refunded(event)
     charge = event.data.object
+    # Stripe envoie aussi `charge.refunded` pour un remboursement PARTIEL
+    # (#remboursement-partiel) : `charge.refunded` ne vaut true qu'une fois le
+    # paiement rendu en entier. Sans ce garde, rendre un pain manquant par carte
+    # marquait tout le paiement remboursé et annulait la commande livrée.
+    return unless charge.refunded
+
     payment_intent_id = charge.payment_intent
 
     order = Order.find_by(payment_intent_id: payment_intent_id)

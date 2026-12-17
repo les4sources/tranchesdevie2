@@ -517,8 +517,18 @@ class Order < ApplicationRecord
     # comme le reste du reporting.
     def partial_refunds_between(start_date, end_date)
       scope = PartialRefund.in_event_date_range(start_date, end_date)
+      # Ventilation par canal : sans elle, « Remboursé sur portefeuille » affichait
+      # 0 € alors que des pains manquants y avaient été rendus (déc. 2026).
+      by_channel = scope.group(:channel).sum(:amount_cents)
+      counts = scope.group(:channel).count
 
-      { count: scope.count, amount_cents: scope.sum(:amount_cents) }
+      {
+        count: scope.count,
+        amount_cents: scope.sum(:amount_cents),
+        by_channel: PartialRefund.channels.keys.to_h do |channel|
+          [ channel.to_sym, { count: counts[channel].to_i, amount_cents: by_channel[channel].to_i } ]
+        end
+      }
     end
 
     # Détail ligne à ligne des remboursements de la période (#100), pour le

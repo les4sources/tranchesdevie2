@@ -76,6 +76,8 @@ RSpec.describe Order, 'remboursement partiel' do
 
       expect(summary[:partial][:count]).to eq(1)
       expect(summary[:partial][:amount_cents]).to eq(550)
+      expect(summary[:partial][:by_channel][:wallet]).to eq(count: 1, amount_cents: 550)
+      expect(summary[:partial][:by_channel][:stripe]).to eq(count: 0, amount_cents: 0)
       expect(summary[:amount_cents]).to eq(550)
       expect(summary[:count]).to eq(1)
     end

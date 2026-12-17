@@ -115,15 +115,24 @@
       </div>
       <div>
         <dt class="adm-eyebrow">Remboursé via Stripe</dt>
-        <dd class="adm-grid-num mt-1 text-2xl font-bold" style="color: var(--text-strong);"><%= reports_currency(@refunds[:stripe][:amount_cents]) %></dd>
+        <% partial_stripe = @refunds[:partial][:by_channel][:stripe] %>
+        <dd class="adm-grid-num mt-1 text-2xl font-bold" style="color: var(--text-strong);"><%= reports_currency(@refunds[:stripe][:amount_cents] + partial_stripe[:amount_cents]) %></dd>
+        <% if partial_stripe[:count].positive? %>
+          <dd class="mt-1 text-sm" style="color: var(--text-muted);">
+            dont <%= reports_currency(partial_stripe[:amount_cents]) %> en <%= partial_stripe[:count] %> remboursement(s) partiel(s)
+          </dd>
+        <% end %>
         <dd class="mt-1 text-sm" style="color: var(--danger-700);">
           commission non récupérée : <%= reports_currency(@refunds[:stripe][:stripe_fee_cents]) %>
         </dd>
       </div>
       <div>
         <dt class="adm-eyebrow">Remboursé sur portefeuille</dt>
-        <dd class="adm-grid-num mt-1 text-2xl font-bold" style="color: var(--text-strong);"><%= reports_currency(@refunds[:wallet][:amount_cents]) %></dd>
-        <dd class="mt-1 text-sm" style="color: var(--text-muted);">Crédité au portefeuille client</dd>
+        <% partial_wallet = @refunds[:partial][:by_channel][:wallet] %>
+        <dd class="adm-grid-num mt-1 text-2xl font-bold" style="color: var(--text-strong);"><%= reports_currency(@refunds[:wallet][:amount_cents] + partial_wallet[:amount_cents]) %></dd>
+        <dd class="mt-1 text-sm" style="color: var(--text-muted);">
+          Crédité au portefeuille client<% if partial_wallet[:count].positive? %>, dont <%= reports_currency(partial_wallet[:amount_cents]) %> en <%= partial_wallet[:count] %> remboursement(s) partiel(s)<% end %>
+        </dd>
       </div>
     </dl>
   </div>

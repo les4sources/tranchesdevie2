@@ -274,14 +274,14 @@ class CartController < ApplicationController
     # Même source que le bandeau du catalogue (cf. BakeDay.open_to_customers) :
     # les deux avaient divergé, et le catalogue annonçait des fournées que le
     # panier refusait.
-    available_bake_days = BakeDay.open_to_customers
+    available_bake_days = BakeDay.open_to_customers.sort_by(&:baked_on)
 
-    # Grouper par jour de la semaine et prendre le premier de chaque groupe
-    available_bake_days
-      .group_by { |bd| bd.baked_on.wday }
-      .values
-      .map(&:first)
-      .sort_by(&:baked_on)
+    # Autant de fournées que de jours de cuisson distincts dans la semaine
+    # (mardi + vendredi → 2), mais les PLUS PROCHES, dans l'ordre : quand un
+    # vendredi saute (Noël, Nouvel An), on propose mardi 22 puis mardi 29
+    # plutôt que mardi 22 et vendredi 8 janvier.
+    slots = available_bake_days.map { |bd| bd.baked_on.wday }.uniq.size
+    available_bake_days.first(slots)
   end
 
   def respond_to_unavailable

@@ -67,4 +67,25 @@ RSpec.describe 'Cart', type: :request do
       expect(session[:cart]).to be_empty
     end
   end
+
+  # Fêtes de fin d'année : pas de fournée les vendredis 25/12 et 1/1. Le panier
+  # proposait mardi 22 puis vendredi 8 janvier (un par jour de semaine), en
+  # sautant mardi 29. Il doit proposer les fournées les plus proches, dans l'ordre.
+  describe 'GET /cart — jours de cuisson proposés' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    around { |ex| travel_to(Time.zone.local(2026, 12, 20, 10, 0)) { ex.run } }
+
+    it 'propose les deux fournées les plus proches, chronologiquement' do
+      [ Date.new(2026, 12, 22), Date.new(2026, 12, 29), Date.new(2027, 1, 8) ].each do |date|
+        create(:bake_day, baked_on: date, cut_off_at: BakeDay.calculate_cut_off_for(date))
+      end
+      post cart_add_path, params: { product_variant_id: variant.id, qty: 1 }
+
+      get cart_path
+
+      dates = response.body.scan(/name="bake_day_id" value="(\d+)"/).flatten.map { |id| BakeDay.find(id).baked_on }
+      expect(dates).to eq([ Date.new(2026, 12, 22), Date.new(2026, 12, 29) ])
+    end
+  end
 end

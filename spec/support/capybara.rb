@@ -26,6 +26,27 @@ Capybara.register_driver :selenium_chrome_headless_mobile do |app|
   Capybara::Selenium::Driver.new(app, browser: :chrome, options: options)
 end
 
+# Capybara 3.40 vide le stockage du navigateur entre deux exemples avec l'origine
+# « * », que Chrome 158 refuse (« * is not a valid URL »). On vise donc l'origine
+# du serveur de test. À retirer quand Capybara aura publié un correctif.
+module ChromeStorageOriginFix
+  private
+
+  def execute_cdp(cmd, params = {})
+    if cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+      server = session&.server
+      return unless server
+
+      params = params.merge(origin: server.base_url)
+    end
+
+    super(cmd, params)
+  end
+end
+
+require 'capybara/selenium/driver'
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageOriginFix)
+
 Capybara.javascript_driver = :selenium_chrome_headless
 
 RSpec.configure do |config|

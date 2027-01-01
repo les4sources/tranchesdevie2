@@ -1,4 +1,4 @@
-- flours = Flour.not_deleted.ordered.to_a
+- flours = Flour.not_deleted.with_own_price.ordered.to_a
 - ingredients = Ingredient.not_deleted.ordered.to_a
 - options = { "Farines" => flours.map { |f| [ "#{f.name} (kg)", "Flour:#{f.id}" ] }, "Ingrédients" => ingredients.map { |i| [ "#{i.name} (#{i.weight? ? 'kg' : 'pièces'})", "Ingredient:#{i.id}" ] }, "Autres frais (sans matière)" => PurchaseItem::EXPENSE_CATEGORIES.map { |key, label| [ label, "Expense:#{key}" ] } }
 

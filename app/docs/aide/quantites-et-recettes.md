@@ -103,6 +103,7 @@ C'est la méthode utilisée en réunion, et elle marche pour n'importe lequel de
 Pour éviter de chercher :
 
 - **le prix de vente** d'une variante se règle sur la même page, mais c'est un autre champ (**Prix**) ;
+- **le prix au kilo d'une farine** vient de vos achats. Une farine qui n'est qu'une autre recette de la même matière, comme **Froment (pâtons)**, peut **suivre le prix** d'une autre : ça se choisit sur sa fiche, sous **Prix au kg** ;
 - **le prix coûtant** est un historique, sur la fiche de la variante : on n'écrase jamais un coûtant, on ajoute un palier avec sa date ;
 - **la capacité du four et du pétrin** : Paramètres → **Capacités de production**, et la limite du pétrin est portée par chaque farine ;
 - **les moules** : Paramètres → **Types de moules**, et l'association moule ↔ variante se fait sur la variante.

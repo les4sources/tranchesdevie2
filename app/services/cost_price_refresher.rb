@@ -16,6 +16,7 @@ class CostPriceRefresher
   # Variantes concernées par un changement de prix de ces matières.
   def self.variants_using(subjects)
     flours = subjects.grep(Flour)
+    flours |= Flour.where(price_flour_id: flours.map(&:id)).to_a if flours.any?
     ingredients = subjects.grep(Ingredient)
     scope = ProductVariant.none
 

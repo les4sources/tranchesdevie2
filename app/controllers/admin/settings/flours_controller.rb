@@ -27,7 +27,7 @@ module Admin
       end
 
       def update
-        if @flour.update(flour_params)
+        if FlourPriceLinkService.call(@flour, flour_params)
           redirect_to admin_settings_flours_path, notice: "Farine mise à jour"
         else
           render :edit, status: :unprocessable_entity
@@ -53,7 +53,7 @@ module Admin
         params.require(:flour).permit(
           :name, :position, :kneader_limit_grams,
           :flour_ratio, :water_ratio, :salt_ratio, :levain_ratio, :levain_type, :feeds_levain,
-          :origin, :grade, :notes, :price_per_kg_euros
+          :origin, :grade, :notes, :price_per_kg_euros, :price_flour_id
         )
       end
     end

@@ -13,6 +13,7 @@ module Admin
     # normal de changer de prix.
     class KiloPricesController < Admin::BaseController
       before_action :set_owner
+      before_action :redirect_to_price_flour
       before_action :set_price, only: [ :edit, :update, :destroy ]
 
       def index
@@ -60,6 +61,15 @@ module Admin
           else
             Flour.not_deleted.find(params[:flour_id])
           end
+      end
+
+      # Une farine qui suit le prix d'une autre n'a pas de paliers à elle : on
+      # gère ceux de sa source.
+      def redirect_to_price_flour
+        return if ingredient? || @owner.price_flour.nil?
+
+        redirect_to admin_settings_flour_kilo_prices_path(@owner.price_flour),
+                    notice: "« #{@owner.name} » suit le prix de « #{@owner.price_flour.name} »."
       end
 
       def ingredient? = @owner.is_a?(Ingredient)

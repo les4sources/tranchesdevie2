@@ -11,7 +11,7 @@ module Admin
 
     def index
       @purchases = Purchase.ordered.includes(:supplier, purchase_items: :purchasable)
-      @flours = Flour.not_deleted.ordered
+      @flours = Flour.not_deleted.with_own_price.ordered
       @ingredients = Ingredient.not_deleted.ordered
       @year = Date.current.year
       @expense_totals = Purchase.expense_totals_between(Date.new(@year, 1, 1)..Date.new(@year, 12, 31))

@@ -57,7 +57,11 @@
       / Le prix au kilo est désormais historisé par date d'effet (#209) : il se
       / saisit dans son propre écran, pour qu'un changement n'altère jamais un
       / reporting passé.
-      span.adm-eyebrow.block Prix au kg
+      / Même matière achetée, autre recette (les pâtons) : la farine suit alors
+      / les paliers de sa source, et n'apparaît plus dans les achats.
+      = f.label :price_flour_id, "Prix au kg", class: "adm-eyebrow block"
+      - sources = Flour.not_deleted.with_own_price.where.not(id: flour.id).ordered
+      = f.select :price_flour_id, sources.map { |s| [ "Suit le prix de #{s.name}", s.id ] }, { include_blank: "Prix propre à cette farine" }, class: adm_field_class
       - if flour.persisted?
         p.mt-1.text-sm style="color: var(--text-strong);"
           - current = flour.price_per_kg_euros_on

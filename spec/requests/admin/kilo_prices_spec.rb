@@ -135,4 +135,26 @@ RSpec.describe "Admin::Settings::KiloPrices", type: :request do
       expect(response.body).to include("Éléments sans prix")
     end
   end
+
+  describe "farine qui suit le prix d'une autre" do
+    let!(:source) { create(:flour, name: "Froment pains") }
+    let!(:patons) { create(:flour, name: "Froment boules") }
+
+    it "se règle sur la fiche, renvoie aux prix de la source et sort de la liste d'achat" do
+      create(:flour_price, flour: source, amount_cents: 161, active_from: Date.current - 30)
+
+      patch admin_settings_flour_path(patons), params: { flour: { price_flour_id: source.id } }
+      expect(patons.reload.price_per_kg_cents_on).to eq(161)
+
+      get admin_settings_flours_path
+      expect(response.body).to include("suit Froment pains")
+
+      get admin_settings_flour_kilo_prices_path(patons)
+      expect(response).to redirect_to(admin_settings_flour_kilo_prices_path(source))
+
+      get new_admin_purchase_path
+      expect(response.body).to include("Froment pains (kg)")
+      expect(response.body).not_to include("Froment boules (kg)")
+    end
+  end
 end

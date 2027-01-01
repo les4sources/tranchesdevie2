@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_220000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -212,8 +212,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_220000) do
     t.datetime "updated_at", null: false
     t.decimal "water_ratio", precision: 10, scale: 5, default: "0.391", null: false
     t.boolean "feeds_levain", default: false, null: false
+    t.bigint "price_flour_id"
     t.index ["deleted_at"], name: "index_flours_on_deleted_at"
     t.index ["name"], name: "index_flours_on_name", unique: true, where: "(deleted_at IS NULL)"
+    t.index ["price_flour_id"], name: "index_flours_on_price_flour_id"
   end
 
   create_table "group_product_discounts", force: :cascade do |t|
@@ -980,6 +982,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_220000) do
   add_foreign_key "email_messages", "party_requests"
   add_foreign_key "flour_prices", "flours"
   add_foreign_key "flour_prices", "purchase_items"
+  add_foreign_key "flours", "flours", column: "price_flour_id"
   add_foreign_key "group_product_discounts", "groups"
   add_foreign_key "group_product_discounts", "product_variants"
   add_foreign_key "group_product_discounts", "products"

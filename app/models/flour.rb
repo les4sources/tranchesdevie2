@@ -11,6 +11,12 @@ class Flour < ApplicationRecord
   # qui fait foi : `price_per_kg_cents_on(date)` interroge l'historique.
   has_kilo_price_history :flour_prices
 
+  # Farine dont celle-ci suit le prix : même matière achetée, autre recette
+  # (« Froment (pâtons) » suit « Froment »). Elle n'a alors pas de prix propre.
+  belongs_to :price_flour, class_name: "Flour", optional: true
+  has_many :price_followers, class_name: "Flour", foreign_key: :price_flour_id,
+                             inverse_of: :price_flour, dependent: :restrict_with_error
+
   has_many :product_flours, dependent: :restrict_with_error
   has_many :purchase_items, as: :purchasable, dependent: :restrict_with_error
 
@@ -23,8 +29,16 @@ class Flour < ApplicationRecord
             presence: true, numericality: { greater_than_or_equal_to: 0 }
   validates :price_per_kg_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
 
+  validate :price_flour_is_a_source
+
   scope :ordered, -> { order(position: :asc, name: :asc) }
   scope :not_deleted, -> { where(deleted_at: nil) }
+  # Farines qui portent leur propre prix : celles qu'on achète.
+  scope :with_own_price, -> { where(price_flour_id: nil) }
+
+  # Tous les lecteurs de prix passent par ici : une farine liée lit les paliers
+  # de sa source.
+  def kilo_prices = price_flour ? price_flour.flour_prices : flour_prices
 
   # Les quatre ratios sont des fractions de la PÂTE (décision boulangers du
   # 25/08/2026) : leur somme vaut donc 1,0 pour une recette qui boucle
@@ -61,5 +75,20 @@ class Flour < ApplicationRecord
 
   def price_per_kg_euros=(value)
     self.price_per_kg_cents = value.to_s.strip.blank? ? nil : (value.to_s.tr(",", ".").to_f * 100).round
+  end
+
+  private
+
+  # Un seul niveau de lien : la source porte toujours son propre prix.
+  def price_flour_is_a_source
+    return if price_flour.nil?
+
+    if price_flour == self || price_flour.price_flour_id.present?
+      errors.add(:base, "La farine dont on suit le prix doit avoir son propre prix")
+    elsif price_followers.exists?
+      errors.add(:base, "D'autres farines suivent déjà le prix de celle-ci")
+    elsif purchase_items.exists?
+      errors.add(:base, "Cette farine a déjà des achats à son nom : elle garde son propre prix")
+    end
   end
 end

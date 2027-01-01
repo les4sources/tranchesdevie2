@@ -38,6 +38,8 @@
               td.adm-grid-num.whitespace-nowrap.text-right
                 - if flour.price_per_kg_euros_on.present?
                   = number_to_currency(flour.price_per_kg_euros_on, unit: "€", separator: ",", delimiter: "")
+                - if flour.price_flour
+                  span.block.text-xs style="color: var(--text-muted);" = "suit #{flour.price_flour.name}"
               td.adm-grid-num.whitespace-nowrap.text-right
                 - if flour.kneader_limit_grams.present?
                   = "#{flour.kneader_limit_grams / 1000} kg"
